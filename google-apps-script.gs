@@ -27,6 +27,10 @@ const HEADERS = ['Timestamp', 'Name', 'Phone / WhatsApp', 'Email', 'Course', 'Le
 const STATUSES = ['New', 'Contacted', 'Enrolled', 'Waitlist', 'Not interested'];
 const COL = { status: 10, notes: 11, plan: 12 };
 
+// Website visits (one row per visitor session, sent by index.html). No IP address or personal data is stored.
+const VISITS_SHEET = 'Visits';
+const VISIT_HEADERS = ['Timestamp', 'Visitor', 'Page', 'Source', 'Language', 'Device'];
+
 const clean = v => String(v == null ? '' : v).slice(0, 2000).replace(/^[=+\-@]/, "'$&"); // stop formula injection
 
 function getSheet() {
@@ -69,6 +73,7 @@ function admin(d) {
   try {
     if (d.action === 'login') return json({ result: 'success' });
     if (d.action === 'list') return json({ result: 'success', statuses: STATUSES, rows: listRows() });
+    if (d.action === 'visits') return json({ result: 'success', visits: visitStats() });
     if (d.action === 'update' || d.action === 'delete') {
       const lock = LockService.getScriptLock();
       lock.waitLock(10000);
@@ -179,8 +184,91 @@ function testNotify() {
          SpreadsheetApp.getActiveSpreadsheet());
 }
 
-function doGet() {
-  return json({ result: 'success', info: 'Khatwa Code form endpoint is running.', dashboard: 3 });
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.visit) logVisit(p);
+  return json({ result: 'success', info: 'Khatwa Code form endpoint is running.', dashboard: 4 });
+}
+
+/* ---------- Website visits ---------- */
+
+// Called by index.html with ?visit=1&vid=…&page=…&src=…&lang=…&dev=…
+// Counts a visitor at most once every 30 minutes, so reloads and page hops don't inflate the numbers.
+function logVisit(p) {
+  try {
+    const vid = String(p.vid || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+    if (vid.length < 8) return;
+    const cache = CacheService.getScriptCache();
+    if (cache.get('v_' + vid)) return;
+    const minute = 'vm_' + Math.floor(Date.now() / 60000);   // flood guard: at most 300 new visits a minute
+    const perMinute = Number(cache.get(minute) || 0);
+    if (perMinute >= 300) return;
+    cache.put(minute, String(perMinute + 1), 120);
+    cache.put('v_' + vid, '1', 1800);
+    const pick = (v, allowed) => allowed.indexOf(v) >= 0 ? v : '';
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(5000)) return;
+    try {
+      const sheet = getVisitsSheet();
+      sheet.appendRow([new Date(), vid, clean(String(p.page || '/').slice(0, 200)), clean(String(p.src || '').toLowerCase().slice(0, 100)),
+                       pick(p.lang, ['ar', 'en']), pick(p.dev, ['mobile', 'desktop'])]);
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (err) {
+    console.error('Visit not logged: ' + err);
+  }
+}
+
+function getVisitsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(VISITS_SHEET);
+  if (!sheet) sheet = ss.insertSheet(VISITS_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, VISIT_HEADERS.length).setValues([VISIT_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// Totals and a 30-day series for the dashboard, with days in the script's time zone.
+function visitStats() {
+  const tz = Session.getScriptTimeZone();
+  const day = d => Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+  const now = new Date();
+  const daysBack = n => day(new Date(now.getTime() - n * 864e5));
+  const today = day(now), from7 = daysBack(6), from30 = daysBack(29);
+  const out = { tz: tz, today: { v: 0, u: 0 }, d7: { v: 0, u: 0 }, d30: { v: 0, u: 0 }, all: { v: 0, u: 0 },
+                daily: [], sources: [], devices: {}, langs: {}, first: '' };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(VISITS_SHEET);
+  const byDay = {};
+  for (let i = 29; i >= 0; i--) byDay[daysBack(i)] = { v: 0, u: {} };
+  if (sheet && sheet.getLastRow() >= 2) {
+    const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, VISIT_HEADERS.length).getValues();
+    const sets = { today: {}, d7: {}, d30: {}, all: {} }, sources = {};
+    values.forEach(r => {
+      if (!(r[0] instanceof Date)) return;
+      const d = day(r[0]), vid = String(r[1]);
+      if (!out.first || d < out.first) out.first = d;
+      const add = k => { out[k].v++; sets[k][vid] = 1; };
+      add('all');
+      if (d >= from30) {
+        add('d30');
+        if (byDay[d]) { byDay[d].v++; byDay[d].u[vid] = 1; }
+        const src = String(r[3] || '') || 'direct';
+        sources[src] = (sources[src] || 0) + 1;
+        if (r[5]) out.devices[r[5]] = (out.devices[r[5]] || 0) + 1;
+        if (r[4]) out.langs[r[4]] = (out.langs[r[4]] || 0) + 1;
+      }
+      if (d >= from7) add('d7');
+      if (d === today) add('today');
+    });
+    Object.keys(sets).forEach(k => out[k].u = Object.keys(sets[k]).length);
+    out.sources = Object.keys(sources).map(k => [k, sources[k]]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  }
+  out.daily = Object.keys(byDay).map(d => ({ d: d, v: byDay[d].v, u: Object.keys(byDay[d].u).length }));
+  return out;
 }
 
 function json(obj) {

@@ -1193,6 +1193,30 @@ $("#langBtn").addEventListener("click", () => setLang(lang === "ar" ? "en" : "ar
 $("#year").textContent = new Date().getFullYear();
 setLang(lang, false);
 route();
+
+/* Visitor counter: tells the Apps Script someone opened the site, shown in admin.html.
+   Sends a random device id (no name, IP or cookies), the page, where the visitor came from, language and phone/computer.
+   The script counts each device at most once every 30 minutes. Devices that signed in to the dashboard are skipped. */
+(function countVisit(){
+  try {
+    if (!SITE.googleSheetUrl || !/^https?:$/.test(location.protocol) || navigator.webdriver) return;
+    let vid = "";
+    try {
+      if (localStorage.getItem("kc-no-track") === "1") return;
+      vid = localStorage.getItem("kc-vid") || "";
+    } catch {}
+    if (!/^[a-z0-9]{16,32}$/.test(vid)) {
+      vid = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(36).padStart(2, "0")).join("").slice(0, 20);
+      try { localStorage.setItem("kc-vid", vid); } catch {}
+    }
+    const qs = new URLSearchParams(location.search);
+    let src = qs.get("utm_source") || qs.get("ref") || "";
+    if (!src && document.referrer) { try { const h = new URL(document.referrer).hostname; if (h !== location.hostname) src = h; } catch {} }
+    const dev = matchMedia("(max-width: 820px)").matches || /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "mobile" : "desktop";
+    const q = new URLSearchParams({ visit: "1", vid, page: location.pathname, src, lang, dev });
+    fetch(SITE.googleSheetUrl + "?" + q, { mode: "no-cors", keepalive: true, cache: "no-store" }).catch(() => {});
+  } catch {}
+})();
 </script>
 </body>
 </html>
