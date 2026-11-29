@@ -70,6 +70,14 @@ To change the password later, edit the script property; no redeploy needed. To p
 
 `PRICES` in `index.html` (and `PRICE` in `admin.html`) hold the prices in US dollars: $30 per course and $100 for the Full Diploma. The form asks how the student wants to pay: in full, or in installments. Installment requests are saved in the sheet's **Payment plan** column, flagged in the dashboard, and mean you contact the student to agree the payment schedule.
 
+### Website visitors
+
+`index.html` tells the Apps Script each time someone opens the site, and the dashboard shows visitors today, this week, this month and all time, a 30-day chart, where visitors came from, phone vs computer, and how many registered. Each device gets a random id; no name, IP address or cookie is stored. A device is counted at most once every 30 minutes. The visits go to a **Visits** tab in the same sheet, created automatically.
+
+Signing in to the dashboard stops counting your own visits on that device (you can switch it back on in the visitors panel). To see where visitors come from, add `?utm_source=instagram` (or `whatsapp`, `tiktok`, …) to links you share.
+
+Needs the latest `google-apps-script.gs` deployed as a New version.
+
 ## Student projects section
 
 Hidden for now. Set `showStudentProjects: true` in `SITE` to show it again once you have real student work.
