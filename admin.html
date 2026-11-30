@@ -407,7 +407,9 @@ const PRICE = { course: 30, diploma: 100 };
 const isInstallments = r => /Installments|تقسيط/.test(String(r.plan || ""));
 const planLabel = r => r.plan ? (isInstallments(r) ? "Installments" : "Pay in full") : "";
 const isDiploma = c => /Full Diploma|الدبلومة/.test(String(c || ""));
-const priceOf = c => isDiploma(c) ? PRICE.diploma : (String(c || "").includes(" | ") ? PRICE.course : 0);
+// Several courses are saved as "A + B | A_en + B_en"; all four courses cost the diploma price.
+const priceOf = c => { c = String(c || ""); if (isDiploma(c)) return PRICE.diploma; if (!c.includes(" | ")) return 0;
+  const n = c.split(" | ")[1].split(" + ").length; return n >= 4 ? PRICE.diploma : n * PRICE.course; };
 
 /* ---------- Small helpers ---------- */
 const $ = s => document.querySelector(s);
