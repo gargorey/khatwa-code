@@ -21,6 +21,11 @@
  * Ratings & reviews: visitors post a 1–5 star rating and a short review from index.html.
  * New reviews are saved to the "Reviews" tab as Pending and only appear on the website
  * after you approve them in admin.html (or set the Status cell to Approved in the sheet).
+ *
+ * Payments: students send their bank-transfer receipt (photo or PDF) from the "Payment" section of index.html
+ * (khatwacode.com/#pay). The file is saved, private, in the Google Drive folder "Khatwa Code – Payment receipts"
+ * and a row is added to the "Payments" tab as Pending. Confirm or reject it in admin.html.
+ * After pasting this version, run "setupPayments" once from the editor (select it → Run) and allow Google Drive access.
  */
 const SHEET_NAME = 'Enquiries';
 
@@ -42,6 +47,18 @@ const REVIEW_STATUSES = ['Pending', 'Approved', 'Hidden'];
 const REVIEW_COL = { status: 7 };
 const NOTIFY_REVIEWS = true;   // email the owner when a new review is waiting for approval
 
+// Payments (students upload a transfer receipt; you confirm it in the dashboard).
+const PAYMENTS_SHEET = 'Payments';
+const PAYMENT_HEADERS = ['Timestamp', 'Name', 'Phone / WhatsApp', 'Email', 'Course', 'Payment type', 'Installment', 'Amount', 'Currency',
+                         'Transfer date', 'Receipt', 'Receipt file ID', 'Student note', 'Status', 'Admin notes', 'Language'];
+const PAYMENT_STATUSES = ['Pending', 'Confirmed', 'Rejected'];
+const PAYMENT_COL = { status: 14, notes: 15 };
+const PAYMENT_CURRENCIES = ['USD', 'SDG', 'SAR'];
+const RECEIPTS_FOLDER = 'Khatwa Code – Payment receipts';
+const RECEIPT_MAX_BYTES = 8 * 1024 * 1024;   // 8 MB
+const RECEIPT_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'application/pdf': 'pdf' };
+const NOTIFY_PAYMENTS = true;  // email the owner when a student sends a receipt
+
 const clean = v => String(v == null ? '' : v).slice(0, 2000).replace(/^[=+\-@]/, "'$&"); // stop formula injection
 
 function getSheet() {
@@ -61,6 +78,7 @@ function doPost(e) {
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json({ result: 'error', error: 'Bad request' }); }
   if (d && d.action) return admin(d);
   if (d && d.type === 'review') return saveReview(d);
+  if (d && d.type === 'payment') return savePayment(d);
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -88,6 +106,9 @@ function admin(d) {
     if (d.action === 'visits') return json({ result: 'success', visits: visitStats() });
     if (d.action === 'reviews') return json({ result: 'success', statuses: REVIEW_STATUSES, reviews: listReviews(false) });
     if (d.action === 'review') return moderateReview(d);
+    if (d.action === 'payments') return json({ result: 'success', statuses: PAYMENT_STATUSES, payments: listPayments() });
+    if (d.action === 'payment') return updatePayment(d);
+    if (d.action === 'receipt') return receiptFile(d);
     if (d.action === 'update' || d.action === 'delete') {
       const lock = LockService.getScriptLock();
       lock.waitLock(10000);
@@ -202,7 +223,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.reviews) return json(publicReviews());
   if (p.visit) logVisit(p);
-  return json({ result: 'success', info: 'Khatwa Code form endpoint is running.', dashboard: 5, reviews: true });
+  return json({ result: 'success', info: 'Khatwa Code form endpoint is running.', dashboard: 6, reviews: true, payments: true });
 }
 
 /* ---------- Website visits ---------- */
@@ -381,6 +402,167 @@ function notifyReview(name, rating, text) {
     MailApp.sendEmail(to, 'تقييم جديد ' + stars + ' – ' + name, body, { name: 'Khatwa Code' });
   } catch (err) {
     console.error('Review email failed: ' + err);   // the review is still saved
+  }
+}
+
+/* ---------- Payments & receipts ---------- */
+
+// Run this once from the editor (select "setupPayments" → Run). It asks for Google Drive permission
+// and creates the private receipts folder and the Payments tab, then logs the folder link.
+function setupPayments() {
+  const folder = getReceiptsFolder();
+  getPaymentsSheet();
+  console.log('Receipts folder: ' + folder.getUrl());
+}
+
+function getPaymentsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(PAYMENTS_SHEET);
+  if (!sheet) sheet = ss.insertSheet(PAYMENTS_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, PAYMENT_HEADERS.length).setValues([PAYMENT_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// The folder is created in the Drive of the account that deployed the script and is not shared with anyone.
+function getReceiptsFolder() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('RECEIPTS_FOLDER_ID');
+  if (id) {
+    try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (err) {}
+  }
+  const folder = DriveApp.createFolder(RECEIPTS_FOLDER);
+  props.setProperty('RECEIPTS_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+// Checks the first bytes, so a file only counts as a JPEG/PNG/WebP/HEIC/PDF if it really is one.
+function sniffType(bytes) {
+  const b = i => (bytes[i] + 256) % 256;
+  const ascii = (from, n) => String.fromCharCode.apply(null, bytes.slice(from, from + n).map((x, i) => b(from + i)));
+  if (bytes.length < 12) return '';
+  if (b(0) === 0xFF && b(1) === 0xD8 && b(2) === 0xFF) return 'image/jpeg';
+  if (b(0) === 0x89 && ascii(1, 3) === 'PNG') return 'image/png';
+  if (ascii(0, 4) === '%PDF') return 'application/pdf';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'image/webp';
+  if (ascii(4, 4) === 'ftyp') return /^(heic|heix|hevc|hevx|heim|heis)$/.test(ascii(8, 4)) ? 'image/heic' : (/^(mif1|msf1)$/.test(ascii(8, 4)) ? 'image/heif' : '');
+  return '';
+}
+
+// Called by index.html with { type: 'payment', name, phone, email, course, plan: 'full'|'installment', installment,
+//   amount, currency, date: 'yyyy-mm-dd', note, lang, website, file: { name, type, data: <base64> } }.
+function savePayment(d) {
+  if (d.website) return json({ result: 'success' });   // hidden bot trap
+  const name = String(d.name || '').trim().slice(0, 100);
+  const phone = String(d.phone || '').trim().slice(0, 30);
+  const course = String(d.course || '').trim().slice(0, 150);
+  const plan = d.plan === 'installment' ? 'installment' : d.plan === 'full' ? 'full' : '';
+  const inst = plan === 'installment' ? Math.round(Number(d.installment)) : 0;
+  const amount = Math.round(Number(d.amount) * 100) / 100;
+  const currency = PAYMENT_CURRENCIES.indexOf(d.currency) >= 0 ? d.currency : '';
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(d.date || '')) ? String(d.date) : '';
+  if (name.length < 3 || !/^\+?[0-9\s-]{8,20}$/.test(phone) || !course || !plan || (plan === 'installment' && !(inst >= 1 && inst <= 12)) ||
+      !(amount > 0 && amount < 10000000) || !currency || !date) return json({ result: 'error', error: 'invalid' });
+  const f = d.file || {};
+  let bytes;
+  try { bytes = Utilities.base64Decode(String(f.data || '')); } catch (err) { return json({ result: 'error', error: 'bad_file' }); }
+  if (!bytes.length) return json({ result: 'error', error: 'bad_file' });
+  if (bytes.length > RECEIPT_MAX_BYTES) return json({ result: 'error', error: 'too_big' });
+  const mime = sniffType(bytes);
+  if (!mime) return json({ result: 'error', error: 'bad_file' });
+
+  const cache = CacheService.getScriptCache();
+  const minute = 'pm_' + Math.floor(Date.now() / 60000);   // flood guard: at most 15 receipts a minute
+  const perMinute = Number(cache.get(minute) || 0);
+  if (perMinute >= 15) return json({ result: 'error', error: 'busy' });
+  cache.put(minute, String(perMinute + 1), 120);
+
+  const now = new Date();
+  const stamp = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd HHmm');
+  const safe = v => String(v).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const label = plan === 'installment' ? 'Installment ' + inst : 'Full';
+  const fileName = stamp + ' – ' + safe(name) + ' – ' + safe(course.split(' | ').pop()) + ' – ' + label + '.' + RECEIPT_TYPES[mime];
+  const file = getReceiptsFolder().createFile(Utilities.newBlob(bytes, mime, fileName));
+  file.setDescription('Payment receipt sent from khatwacode.com by ' + name + ' (' + phone + ')');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    getPaymentsSheet().appendRow([now, clean(name), clean(phone), clean(String(d.email || '').trim().slice(0, 120)), clean(course),
+      plan === 'installment' ? 'بالتقسيط | Installment' : 'كامل المبلغ | Paid in full', inst || '', amount, currency, date,
+      file.getUrl(), file.getId(), clean(String(d.note || '').trim().slice(0, 1000)), 'Pending', '', d.lang === 'en' ? 'en' : 'ar']);
+  } finally {
+    lock.releaseLock();
+  }
+  if (NOTIFY_PAYMENTS) notifyPayment({ name: name, phone: phone, course: course, label: label, amount: amount, currency: currency, date: date, url: file.getUrl() });
+  return json({ result: 'success' });
+}
+
+function listPayments() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PAYMENTS_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, PAYMENT_HEADERS.length).getValues();
+  const tz = Session.getScriptTimeZone();
+  const str = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v == null ? '' : v);
+  return values.map((r, i) => ({
+    row: i + 2,
+    ts: r[0] instanceof Date ? r[0].getTime() : 0,
+    name: str(r[1]), phone: str(r[2]), email: str(r[3]), course: str(r[4]),
+    plan: /Installment|تقسيط/.test(str(r[5])) ? 'installment' : 'full', installment: Number(r[6]) || 0,
+    amount: Number(r[7]) || 0, currency: str(r[8]), date: str(r[9]), url: str(r[10]), hasFile: !!str(r[11]),
+    note: str(r[12]), status: PAYMENT_STATUSES.indexOf(str(r[13])) >= 0 ? str(r[13]) : 'Pending', adminNotes: str(r[14]), lang: str(r[15])
+  })).filter(x => x.ts).sort((a, b) => b.ts - a.ts);
+}
+
+// Dashboard: { action: 'payment', row, ts, status?, notes? } updates; { ..., remove: true } deletes the row and moves the receipt to the Drive bin.
+function updatePayment(d) {
+  if (d.status != null && PAYMENT_STATUSES.indexOf(d.status) < 0) return json({ result: 'error', error: 'Unknown status' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getPaymentsSheet();
+    const row = findRow(sheet, d.row, d.ts);
+    if (!row) return json({ result: 'error', error: 'not_found' });
+    if (d.remove) {
+      const fileId = String(sheet.getRange(row, 12).getValue() || '');
+      if (fileId) { try { DriveApp.getFileById(fileId).setTrashed(true); } catch (err) {} }
+      sheet.deleteRow(row);
+    } else {
+      if (d.status != null) sheet.getRange(row, PAYMENT_COL.status).setValue(d.status);
+      if (d.notes != null) sheet.getRange(row, PAYMENT_COL.notes).setValue(clean(d.notes));
+    }
+    return json({ result: 'success' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Dashboard: { action: 'receipt', row, ts } → the receipt file itself, so it can be shown without opening Drive.
+function receiptFile(d) {
+  const sheet = getPaymentsSheet();
+  const row = findRow(sheet, d.row, d.ts);
+  if (!row) return json({ result: 'error', error: 'not_found' });
+  const fileId = String(sheet.getRange(row, 12).getValue() || '');
+  if (!fileId) return json({ result: 'error', error: 'no_file' });
+  let file;
+  try { file = DriveApp.getFileById(fileId); } catch (err) { return json({ result: 'error', error: 'no_file' }); }
+  const blob = file.getBlob();
+  return json({ result: 'success', name: file.getName(), type: blob.getContentType(), url: file.getUrl(), data: Utilities.base64Encode(blob.getBytes()) });
+}
+
+function notifyPayment(p) {
+  try {
+    const to = NOTIFY_EMAIL || Session.getEffectiveUser().getEmail();
+    if (!to) return;
+    const body = 'إيصال دفع جديد بانتظار التأكيد | New payment receipt to check\n\n' +
+                 'Name: ' + p.name + '\nPhone: ' + p.phone + '\nCourse: ' + p.course + '\nPayment: ' + p.label +
+                 '\nAmount: ' + p.amount + ' ' + p.currency + '\nTransfer date: ' + p.date +
+                 '\n\nReceipt: ' + p.url + '\nConfirm it in the dashboard: https://khatwacode.com/admin.html';
+    MailApp.sendEmail(to, 'إيصال دفع: ' + p.name + ' – ' + p.amount + ' ' + p.currency, body, { name: 'Khatwa Code' });
+  } catch (err) {
+    console.error('Payment email failed: ' + err);   // the payment is still saved
   }
 }
 

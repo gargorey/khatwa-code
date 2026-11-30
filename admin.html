@@ -178,6 +178,28 @@ main.wrap{padding-top:24px;padding-bottom:60px}
 .stars-t{color:#fbbf24;letter-spacing:1px;font-size:14px;white-space:nowrap}
 .stars-t i{font-style:normal;color:var(--line-strong)}
 @media (max-width:640px){.rv-item{grid-template-columns:1fr}.rv-item .txt{grid-row:2}.rv-item .acts{grid-row:3;grid-column:1;flex-wrap:wrap}.tabs{margin-inline-start:0;width:100%}}
+/* payments */
+.pyp{margin-bottom:12px}
+.py-item .amt{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.py-item .bal{grid-column:1/-1;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.py-item .bal .meter{width:120px;height:6px;border-radius:99px;background:var(--line-strong);overflow:hidden}
+.py-item .bal .meter i{display:block;height:100%;background:var(--ok)}
+.py-item .txt .k{color:var(--dim);font-size:12.5px;display:block}
+.py-item .nedit{grid-column:1/-1;display:grid;gap:8px}
+.py-item .nedit textarea{min-height:64px}
+.py-item .nedit div{display:flex;gap:8px;align-items:center}
+.py-item.confirmed{border-color:transparent}
+.py-item.rejected{opacity:.75}
+.tag-full{display:inline-block;white-space:nowrap;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;color:var(--cyan);border:1px solid color-mix(in srgb,var(--cyan) 45%,transparent)}
+dialog.rcpt{width:min(860px,calc(100% - 24px));height:min(88vh,1000px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow);overflow:hidden}
+dialog.rcpt[open]{display:flex;flex-direction:column}
+dialog.rcpt::backdrop{background:var(--scrim)}
+dialog.rcpt header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+dialog.rcpt header h2{margin:0;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog.rcpt .view{flex:1;min-height:0;display:grid;place-items:center;background:color-mix(in srgb,var(--fg) 4%,transparent);overflow:auto}
+dialog.rcpt .view img{max-width:100%;max-height:100%;object-fit:contain}
+dialog.rcpt .view iframe{width:100%;height:100%;border:0;background:#fff}
+dialog.rcpt .view .vis-empty{padding:30px;text-align:center}
 .spark-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:6px}
 
 /* toolbar */
@@ -285,6 +307,10 @@ dd.mono{font-family:var(--mono);font-size:13px}
   <main class="wrap">
     <div class="warn-bar" id="siteWarn" hidden></div>
     <div class="stats" id="stats"></div>
+    <section class="panel rvp pyp" id="paymentsPanel" aria-labelledby="pypTitle">
+      <div class="rvp-head"><h2 id="pypTitle">Payments</h2><span class="note" id="pypNote"></span><div class="tabs" id="pypTabs" role="group" aria-label="Show payments"></div></div>
+      <div id="pypBody"><div class="vis-empty">Loading…</div></div>
+    </section>
     <section class="panel vis" id="visitors" aria-labelledby="visTitle">
       <div class="vis-head"><h2 id="visTitle">Website visitors</h2><span class="note" id="visNote"></span></div>
       <div id="visBody"><div class="vis-empty">Loading…</div></div>
@@ -356,6 +382,16 @@ dd.mono{font-family:var(--mono);font-size:13px}
   </form>
 </dialog>
 
+<dialog class="rcpt" id="rcptDlg" aria-labelledby="rcptTitle">
+  <header>
+    <h2 id="rcptTitle" dir="auto">Receipt</h2>
+    <a class="btn" id="rcptDrive" target="_blank" rel="noopener" hidden>Open in Drive</a>
+    <a class="btn" id="rcptDl" hidden>Download</a>
+    <button class="btn icon" id="rcptClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="view" id="rcptView"></div>
+</dialog>
+
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -410,6 +446,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 let endpoint = store.get("cpa-admin-endpoint") || DEFAULT_ENDPOINT;
 let password = store.get("cpa-admin-pw") || "";
 const ERR = {
+  no_file: "The receipt file is no longer in Google Drive.",
   wrong_password: "That password is not right.",
   locked: "Too many wrong passwords. The dashboard is locked for 15 minutes.",
   not_configured: "The admin password isn't set up yet. In Apps Script, add the ADMIN_PASSWORD script property (12+ characters) and deploy a new version.",
@@ -470,13 +507,13 @@ $("#loginForm").onsubmit = async e => {
     password = ""; showLogin(err.message);
   } finally { btn.disabled = false; btn.textContent = "Sign in"; }
 };
-$("#logoutBtn").onclick = () => { store.del("cpa-admin-pw"); password = ""; rows = []; closeDrawer(); if (DEMO) location.search = ""; else showLogin(); };
+$("#logoutBtn").onclick = () => { store.del("cpa-admin-pw"); password = ""; rows = []; payments = null; closeDrawer(); if (DEMO) location.search = ""; else showLogin(); };
 
-function showApp(){ if (!DEMO && scriptVersion && scriptVersion < 3) setTimeout(() => toast("Your Apps Script is one version behind, so the new Payment (installments) choice isn't being saved. Paste the new google-apps-script.gs and deploy a New version.", true, 15000), 400); $("#login").hidden = true; $("#app").hidden = false; checkSiteEndpoint(); $("#demoBadge").hidden = !DEMO; $("#logoutBtn").lastElementChild.textContent = DEMO ? "Exit preview" : "Sign out"; render(); if (!DEMO) { try { if (localStorage.getItem(NO_TRACK) === null) localStorage.setItem(NO_TRACK, "1"); } catch {} } loadVisits(); loadReviews(); }
+function showApp(){ if (!DEMO && scriptVersion && scriptVersion < 3) setTimeout(() => toast("Your Apps Script is one version behind, so the new Payment (installments) choice isn't being saved. Paste the new google-apps-script.gs and deploy a New version.", true, 15000), 400); $("#login").hidden = true; $("#app").hidden = false; checkSiteEndpoint(); $("#demoBadge").hidden = !DEMO; $("#logoutBtn").lastElementChild.textContent = DEMO ? "Exit preview" : "Sign out"; render(); if (!DEMO) { try { if (localStorage.getItem(NO_TRACK) === null) localStorage.setItem(NO_TRACK, "1"); } catch {} } loadVisits(); loadReviews(); loadPayments(); }
 
 async function refresh(quiet){
   const b = $("#refreshBtn"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
-  try { loaded(await api("list")); render(); loadVisits(); loadReviews(); if (!quiet) toast("Up to date"); }
+  try { loaded(await api("list")); render(); loadVisits(); loadReviews(); loadPayments(); if (!quiet) toast("Up to date"); }
   catch (err) { if (["wrong_password","locked","not_configured","old_script"].includes(err.code)) { store.del("cpa-admin-pw"); showLogin(err.message); } else toast(err.message, true); }
   finally { b.disabled = false; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>'; }
 }
@@ -579,6 +616,116 @@ async function moderate(r, a, btn){
   } catch (err) { btn.disabled = false; toast(err.message, true); if (err.code === "not_found") loadReviews(); }
 }
 
+/* ---------- Payments (receipts sent from khatwacode.com/#pay) ---------- */
+let payments = null, paymentsErr = "", pyTab = "", pyNotesOpen = "";
+const PY_COLOR = { "Pending":"var(--warn)", "Confirmed":"var(--ok)", "Rejected":"var(--err)" };
+const phoneKey = p => digits(p).slice(-9);   // +966 50…, 0050… and 050… all end the same way
+const money = (n, c) => c === "USD" ? "$" + Number(n).toLocaleString(undefined, {maximumFractionDigits:2}) : Number(n).toLocaleString(undefined, {maximumFractionDigits:2}) + " " + (c || "");
+const ordinal = n => n + (["th","st","nd","rd"][(n % 100 - 20) % 10] || ["th","st","nd","rd"][n % 100] || "th");
+const payKind = p => p.plan === "installment" ? `<span class="tag-inst">${p.installment ? ordinal(p.installment) + " installment" : "Installment"}</span>` : `<span class="tag-full">Paid in full</span>`;
+async function loadPayments(){
+  if (!DEMO && scriptVersion < 6) { payments = null; paymentsErr = "old"; renderPayments(); return; }
+  try { payments = (await api("payments")).payments || []; paymentsErr = ""; }
+  catch (err) { payments = null; paymentsErr = err.message; }
+  renderPayments();
+  if (current) openDrawer(current, true);
+}
+// What a student has paid (confirmed, in US dollars) towards one course.
+function paidFor(phone, course){
+  if (!payments) return null;
+  const k = phoneKey(phone), mine = payments.filter(p => p.status === "Confirmed" && phoneKey(p.phone) === k && (!course || p.course === course));
+  return { usd: mine.filter(p => p.currency === "USD").reduce((a, p) => a + p.amount, 0), other: mine.filter(p => p.currency !== "USD"), count: mine.length };
+}
+function renderPayments(){
+  const body = $("#pypBody"), note = $("#pypNote"), tabs = $("#pypTabs");
+  if (paymentsErr === "old") { note.textContent = ""; tabs.innerHTML = ""; body.innerHTML = `<div class="vis-empty">Payments start working once the new <b>google-apps-script.gs</b> is deployed: paste it, run <b>setupPayments</b> once to allow Google Drive, then Deploy → Manage deployments → ✏️ Edit → New version.</div>`; return; }
+  if (paymentsErr) { body.innerHTML = `<div class="vis-empty">Couldn't load payments: ${esc(paymentsErr)}</div>`; return; }
+  if (!payments) { body.innerHTML = `<div class="vis-empty">Loading…</div>`; return; }
+  const by = s => payments.filter(p => p.status === s);
+  const pending = by("Pending"), confirmed = by("Confirmed");
+  const usd = confirmed.filter(p => p.currency === "USD").reduce((a, p) => a + p.amount, 0);
+  const others = {}; confirmed.filter(p => p.currency !== "USD").forEach(p => others[p.currency] = (others[p.currency] || 0) + p.amount);
+  const totals = [usd ? money(usd, "USD") : "", ...Object.keys(others).map(c => money(others[c], c))].filter(Boolean).join(" + ");
+  note.innerHTML = payments.length ? `${totals ? `<b>${esc(totals)}</b> confirmed` : "Nothing confirmed yet"}${pending.length ? ` · ${pending.length} receipt${pending.length === 1 ? "" : "s"} to check` : ""}` : "";
+  if (pyTab === "") pyTab = pending.length ? "Pending" : "All";
+  const tabList = [["Pending", pending.length], ["Confirmed", confirmed.length], ["Rejected", by("Rejected").length], ["All", payments.length]];
+  tabs.innerHTML = tabList.map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${pyTab === k}">${k} <span class="n">${n}</span></button>`).join("");
+  tabs.querySelectorAll("button").forEach(b => b.onclick = () => { pyTab = b.dataset.t; renderPayments(); });
+  const list = pyTab === "All" ? payments : by(pyTab);
+  if (!list.length) {
+    body.innerHTML = `<div class="vis-empty">${!payments.length ? "No receipts yet. Students send them from the Payment section of the website (khatwacode.com/#pay); you get an email for each one." : pyTab === "Pending" ? "No receipts waiting to be checked." : "Nothing here."}</div>`;
+    return;
+  }
+  body.innerHTML = `<div class="rv-list">${list.map(p => {
+    const price = priceOf(p.course), paid = paidFor(p.phone, p.course);
+    const bal = price && paid && (paid.usd || p.currency === "USD") ? (() => { const left = Math.max(0, price - paid.usd);
+      return `<div class="bal"><span class="meter"><i style="width:${Math.min(100, paid.usd / price * 100)}%"></i></span><span>Confirmed for this course: <b>${money(paid.usd, "USD")}</b> of ${money(price, "USD")}${left ? ` · ${money(left, "USD")} left` : " · fully paid"}${paid.other.length ? ` (+ ${paid.other.map(o => money(o.amount, o.currency)).join(", ")})` : ""}</span></div>`; })() : "";
+    const notes = [p.note && `<span class="k">Student's note</span>${esc(p.note)}`, p.adminNotes && `<span class="k">Your notes</span>${esc(p.adminNotes)}`].filter(Boolean).join("<br>");
+    return `<div class="rv-item py-item ${p.status.toLowerCase()}" data-ts="${p.ts}">
+      <div class="who"><span class="amt">${esc(money(p.amount, p.currency))}</span><b dir="auto">${esc(p.name || "—")}</b>${payKind(p)}<span class="sub">${esc(courseLabel(p.course))}</span><span class="sub" title="Received ${esc(fmtDate(p.ts))}">Transferred ${esc(p.date ? new Date(p.date + "T00:00:00").toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"}) : "—")} · sent ${esc(ago(p.ts))}</span><span class="pill" style="--c:${PY_COLOR[p.status] || "var(--gray)"}">${esc(p.status)}</span></div>
+      <div class="acts"><button class="btn" data-a="view">View receipt</button>${p.status !== "Confirmed" ? `<button class="btn ok" data-a="Confirmed">Confirm</button>` : ""}${p.status !== "Rejected" ? `<button class="btn" data-a="Rejected">Reject</button>` : ""}${digits(p.phone) ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${digits(p.phone)}?text=${encodeURIComponent(payWaText(p))}">WhatsApp</a>` : ""}<button class="btn" data-a="notes">Notes</button><button class="btn danger" data-a="del">Delete</button></div>
+      ${bal}${notes ? `<p class="txt" dir="auto">${notes}</p>` : ""}
+      ${pyNotesOpen === String(p.ts) ? `<div class="nedit"><textarea class="input" dir="auto" placeholder="Private notes, e.g. checked with the bank on 1 Dec">${esc(p.adminNotes)}</textarea><div><button class="btn primary" data-a="saveNotes">Save notes</button><button class="btn" data-a="notes">Cancel</button></div></div>` : ""}</div>`; }).join("")}</div>`;
+  body.querySelectorAll(".py-item").forEach(el => {
+    const p = payments.find(x => String(x.ts) === el.dataset.ts);
+    el.querySelectorAll("button[data-a]").forEach(b => b.onclick = () => payAction(p, b.dataset.a, b, el));
+  });
+}
+function payWaText(p){
+  const what = p.plan === "installment" ? (p.installment ? `القسط رقم ${p.installment}` : "القسط") : "الرسوم كاملة";
+  const course = String(p.course || "").split(" | ")[0];
+  if (p.status === "Confirmed") return `مرحباً ${p.name || ""}، تم تأكيد استلام دفعتك (${what}: ${money(p.amount, p.currency)}) لـ ${course}. شكراً لك! خطوة كود (Khatwa Code)`;
+  if (p.status === "Rejected") return `مرحباً ${p.name || ""}، راجعنا إيصال الدفع الذي أرسلته (${money(p.amount, p.currency)}) ولم نتمكن من تأكيد التحويل. هل يمكنك التواصل معنا لمراجعته؟ خطوة كود (Khatwa Code)`;
+  return `مرحباً ${p.name || ""}، وصلنا إيصال الدفع الذي أرسلته (${money(p.amount, p.currency)}) وسنراجعه قريباً. خطوة كود (Khatwa Code)`;
+}
+async function payAction(p, a, btn, el){
+  if (!p) return;
+  if (a === "view") return showReceipt(p, btn);
+  if (a === "notes") { pyNotesOpen = pyNotesOpen === String(p.ts) ? "" : String(p.ts); renderPayments(); const ta = document.querySelector(`.py-item[data-ts="${p.ts}"] textarea`); if (ta) ta.focus(); return; }
+  if (a === "del" && !btn.classList.contains("armed")) { btn.classList.add("armed"); btn.textContent = "Delete row and receipt?"; setTimeout(() => { if (btn.isConnected) { btn.classList.remove("armed"); btn.textContent = "Delete"; } }, 4000); return; }
+  btn.disabled = true;
+  try {
+    if (a === "saveNotes") {
+      const notes = el.querySelector("textarea").value;
+      await api("payment", { row:p.row, ts:p.ts, notes }); p.adminNotes = notes; pyNotesOpen = ""; toast("Notes saved");
+    } else if (a === "del") {
+      await api("payment", { row:p.row, ts:p.ts, remove:true });
+      payments = payments.filter(x => x !== p); payments.forEach(x => { if (x.row > p.row) x.row--; });
+      toast("Deleted. The receipt file was moved to the Drive bin.");
+    } else {
+      await api("payment", { row:p.row, ts:p.ts, status:a }); p.status = a;
+      toast(a === "Confirmed" ? "Confirmed. Tap WhatsApp to tell the student." : "Marked as rejected", false, 4500);
+    }
+    renderPayments(); if (current) openDrawer(current, true);
+  } catch (err) { btn.disabled = false; toast(err.message, true); if (err.code === "not_found") loadPayments(); }
+}
+let rcptUrl = "";
+async function showReceipt(p, btn){
+  const dlg = $("#rcptDlg"), view = $("#rcptView");
+  if (rcptUrl) { URL.revokeObjectURL(rcptUrl); rcptUrl = ""; }
+  $("#rcptTitle").textContent = `${p.name} · ${money(p.amount, p.currency)}`;
+  const drive = $("#rcptDrive"); drive.hidden = !/^https:\/\/drive\.google\.com\//.test(p.url); if (!drive.hidden) drive.href = p.url;
+  $("#rcptDl").hidden = true;
+  view.innerHTML = `<div class="vis-empty"><span class="spin" style="display:inline-block;vertical-align:middle"></span> Loading the receipt…</div>`;
+  if (!dlg.open) dlg.showModal();
+  try {
+    const out = await api("receipt", { row:p.row, ts:p.ts });
+    const bin = atob(out.data), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const type = /^(image\/(jpeg|png|webp|heic|heif|svg\+xml)|application\/pdf)$/.test(out.type) ? out.type : "application/octet-stream";
+    rcptUrl = URL.createObjectURL(new Blob([bytes], { type }));
+    const dl = $("#rcptDl"); dl.href = rcptUrl; dl.download = out.name || "receipt"; dl.hidden = false;
+    if (type === "application/pdf") view.innerHTML = `<iframe title="Receipt PDF" src="${rcptUrl}"></iframe>`;
+    else if (/^image\/(jpeg|png|webp|svg\+xml)$/.test(type)) view.innerHTML = `<img alt="Payment receipt from ${esc(p.name)}" src="${rcptUrl}">`;
+    else view.innerHTML = `<div class="vis-empty">This file type (${esc(out.type)}) can't be shown in the browser. Use Download or Open in Drive.</div>`;
+  } catch (err) {
+    view.innerHTML = `<div class="vis-empty">Couldn't load the receipt: ${esc(err.message)}${drive.hidden ? "" : "<br>Try Open in Drive."}</div>`;
+  }
+}
+$("#rcptClose").onclick = () => $("#rcptDlg").close();
+$("#rcptDlg").addEventListener("click", e => { if (e.target === $("#rcptDlg")) $("#rcptDlg").close(); });
+$("#rcptDlg").addEventListener("close", () => { $("#rcptView").innerHTML = ""; if (rcptUrl) { URL.revokeObjectURL(rcptUrl); rcptUrl = ""; } });
+
 function loaded(out){ rows = out.rows || []; if (out.statuses) statuses = out.statuses; lastSync = Date.now(); }
 setInterval(() => { if (!$("#app").hidden) $("#sync").textContent = "Synced " + ago(lastSync); }, 30000);
 
@@ -663,9 +810,9 @@ $("#fPay").onchange = e => { filt.pay = e.target.value; renderRows(); };
 
 /* ---------- Drawer ---------- */
 let lastFocus;
-function openDrawer(r){
+function openDrawer(r, refreshOnly){
   if (!r) return;
-  current = r; lastFocus = document.activeElement;
+  current = r; if (!refreshOnly) lastFocus = document.activeElement;
   $("#dName").textContent = r.name || "—";
   $("#dWhen").textContent = "Received " + fmtDate(r.ts);
   const ph = digits(r.phone);
@@ -677,15 +824,27 @@ function openDrawer(r){
   $("#copyBtn").onclick = () => { navigator.clipboard?.writeText(summary(r)).then(() => toast("Copied"), () => toast("Couldn't copy", true)); };
   const items = [
     ["Phone", r.phone, "mono"], ["Email", r.email], ["Course", courseLabel(r.course)], ["Price", priceOf(r.course) ? "$" + priceOf(r.course) : ""], ["Payment", isInstallments(r) ? "Installments: contact the student to set the schedule" : planLabel(r)],
+    ["Paid", paidText(r)],
     ["Level", levelLabel(r.level)], ["Form language", r.lang === "en" ? "English" : r.lang === "ar" ? "Arabic" : r.lang],
   ];
   $("#dList").innerHTML = items.filter(x => x[1]).map(([k, v, c]) => `<dt>${esc(k)}</dt><dd${c ? ` class="${c}" dir="ltr"` : ' dir="auto"'}>${esc(v)}</dd>`).join("");
   $("#dMsgWrap").hidden = !r.message; $("#dMsg").textContent = r.message;
+  if (refreshOnly) return;
   drawStatus();
   $("#dNotes").value = r.notes || ""; $("#savedMsg").hidden = true;
   resetDel();
   $("#scrim").hidden = false; $("#drawer").hidden = false;
   requestAnimationFrame(() => { $("#scrim").classList.add("show"); $("#drawer").classList.add("show"); $("#closeBtn").focus(); });
+}
+// Confirmed receipts from the same phone number (any course, since a student may pick a different course when paying).
+function paidText(r){
+  const paid = paidFor(r.phone); if (!paid) return "";
+  const all = payments.filter(p => phoneKey(p.phone) === phoneKey(r.phone)), waiting = all.filter(p => p.status === "Pending").length;
+  if (!all.length) return "No receipts yet";
+  const price = priceOf(r.course), same = paidFor(r.phone, r.course), parts = [paid.usd ? money(paid.usd, "USD") : "", ...paid.other.map(o => money(o.amount, o.currency))].filter(Boolean);
+  const vs = price && same.usd && same.usd === paid.usd && !paid.other.length ? (same.usd >= price ? " (fully paid)" : ` of $${price}, $${price - same.usd} left`) : "";   // only when every confirmed payment was for this course
+  return (parts.length ? parts.join(" + ") + " confirmed" + vs : "Nothing confirmed yet") +
+    (waiting ? ` · ${waiting} receipt${waiting === 1 ? "" : "s"} to check` : "");
 }
 function drawStatus(){
   $("#dStatus").innerHTML = statuses.map(s => `<button style="--c:${STATUS_COLOR[s] || "var(--gray)"}" aria-pressed="${s === current.status}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
@@ -782,7 +941,7 @@ $("#settingsForm").onsubmit = async e => {
   try {
     const out = await api("list");
     if (url !== DEFAULT_ENDPOINT) store.set("cpa-admin-endpoint", url, true); else store.del("cpa-admin-endpoint");
-    loaded(out); render(); checkSiteEndpoint(); loadVisits(); loadReviews();
+    loaded(out); render(); checkSiteEndpoint(); loadVisits(); loadReviews(); loadPayments();
     $("#settingsDlg").close();
     toast(scriptVersion && scriptVersion < 3 ? "Saved, but this script is one version behind: deploy the new google-apps-script.gs" : "Saved. The dashboard now reads from this link.", scriptVersion && scriptVersion < 3, 6000);
   } catch (err) {
@@ -792,7 +951,7 @@ $("#settingsForm").onsubmit = async e => {
 };
 
 /* ---------- Sample data (?demo) – nothing is sent anywhere ---------- */
-let demoRows, demoReviews;
+let demoRows, demoReviews, demoPayments;
 function demoApi(action, d){
   if (!demoRows) {
     const C = ["الدبلومة الكاملة (الدورات الأربع) | Full Diploma (all four courses)", "أساسيات البرمجة | Programming Fundamentals", "البرمجة كائنية التوجه | Object-Oriented Programming (OOP)", "تطوير تطبيقات Flutter: المستوى المبتدئ | Flutter Development – Beginner", "تطوير تطبيقات Flutter: المستوى المتقدم | Flutter Development – Advanced", "لست متأكداً"];
@@ -821,6 +980,31 @@ function demoApi(action, d){
         demoReviews = N.map((n, i) => ({ row: i + 2, ts: Date.now() - (i * 2.3 + 0.2) * 864e5, name: n, rating: R[i], course: i % 2 ? "أساسيات البرمجة | Programming Fundamentals" : (i === 2 ? "" : "تطوير تطبيقات Flutter: المستوى المبتدئ | Flutter Development – Beginner"), text: T[i], lang: i % 2 ? "ar" : "en", status: S[i] }));
       }
       return ok({ result:"success", reviews: demoReviews.map(r => ({...r})), statuses: Object.keys(RV_COLOR) });
+    }
+    if (action === "payments") {
+      if (!demoPayments) {
+        const C = ["الدبلومة الكاملة (الدورات الأربع) | Full Diploma (all four courses)", "أساسيات البرمجة | Programming Fundamentals"];
+        demoPayments = [
+          { name: demoRows[1].name, phone: demoRows[1].phone, course: C[0], plan:"installment", installment:2, amount:35, currency:"USD", date: new Date(Date.now() - 864e5).toISOString().slice(0, 10), status:"Pending", note:"", ago:0.2 },
+          { name: demoRows[3].name, phone: demoRows[3].phone, course: C[1], plan:"full", installment:0, amount:30, currency:"USD", date: new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10), status:"Pending", note:"التحويل من حساب والدي", ago:1.1 },
+          { name: demoRows[1].name, phone: demoRows[1].phone, course: C[0], plan:"installment", installment:1, amount:35, currency:"USD", date: new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10), status:"Confirmed", note:"", ago:20 },
+          { name: demoRows[8].name, phone: demoRows[8].phone, course: C[0], plan:"full", installment:0, amount:100, currency:"USD", date: new Date(Date.now() - 11 * 864e5).toISOString().slice(0, 10), status:"Confirmed", note:"", ago:11, adminNotes:"Checked with the bank." },
+          { name: demoRows[5].name, phone: demoRows[5].phone, course: C[1], plan:"installment", installment:1, amount:27000, currency:"SDG", date: new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), status:"Rejected", note:"", ago:6, adminNotes:"Transfer not found. Asked the student to resend." }
+        ].map((p, i) => ({ row: i + 2, ts: Date.now() - p.ago * 864e5 - i * 1000, email:"", url:"https://drive.google.com/", hasFile:true, adminNotes:"", lang:"ar", ...p }));
+      }
+      return ok({ result:"success", payments: demoPayments.map(p => ({...p})), statuses: Object.keys(PY_COLOR) });
+    }
+    if (action === "payment") {
+      const p = demoPayments && demoPayments.find(x => x.ts === d.ts);
+      if (!p) return fail(Object.assign(new Error(ERR.not_found), { code:"not_found" }));
+      if (d.remove) demoPayments = demoPayments.filter(x => x !== p); else { if (d.status != null) p.status = d.status; if (d.notes != null) p.adminNotes = d.notes; }
+      return ok({ result:"success" });
+    }
+    if (action === "receipt") {
+      const p = demoPayments && demoPayments.find(x => x.ts === d.ts);
+      if (!p) return fail(Object.assign(new Error(ERR.not_found), { code:"not_found" }));
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800"><rect width="600" height="800" fill="#fff"/><rect x="0" y="0" width="600" height="110" fill="#0d1730"/><text x="40" y="68" font-family="Arial" font-size="30" fill="#22d3ee">Sample bank transfer</text><g font-family="Arial" font-size="24" fill="#111"><text x="40" y="200">Status: Successful</text><text x="40" y="260">Amount: ${p.amount} ${p.currency}</text><text x="40" y="320">Date: ${p.date}</text><text x="40" y="380">Reference: DEMO-${String(p.ts).slice(-6)}</text></g><text x="40" y="740" font-family="Arial" font-size="18" fill="#888">Sample data, not a real receipt</text></svg>`;
+      return ok({ result:"success", name:"sample-receipt.svg", type:"image/svg+xml", url:p.url, data: btoa(svg) });
     }
     if (action === "review") {
       const rv = demoReviews && demoReviews.find(x => x.ts === d.ts);
