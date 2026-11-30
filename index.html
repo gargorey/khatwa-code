@@ -453,54 +453,6 @@ textarea{min-height:110px;resize:vertical}
 .ctotal s{color:var(--dim);font-size:14px;margin-inline-end:6px;direction:ltr;display:inline-block}
 .ctotal small{flex-basis:100%;color:var(--muted);font-size:13px}
 
-/* payment */
-.pay-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;align-items:start}
-.pay-side{display:grid;gap:16px;min-width:0}
-.pay-card{padding:26px;border-radius:var(--r);border:1px solid var(--line);background:var(--bg-2);display:grid;gap:16px;min-width:0}
-.pay-card h3{font-size:20px}
-.pay-card p{color:var(--muted);font-size:15px}
-.pay-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px;counter-reset:ps}
-.pay-steps li{counter-increment:ps;display:grid;grid-template-columns:28px 1fr;gap:2px 12px}
-.pay-steps li::before{content:counter(ps);grid-row:span 2;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-family:var(--mono);font-size:13px;color:var(--cyan);border:1px solid var(--line-strong)}
-.pay-steps b{font-size:15.5px}
-.pay-steps span{color:var(--muted);font-size:14.5px}
-.pay-prices{display:flex;flex-wrap:wrap;gap:8px;padding-top:14px;border-top:1px dashed var(--line-strong)}
-.pay-prices span{font-size:14px;padding:6px 12px;border-radius:999px;background:rgb(var(--tint-rgb) / .05);border:1px solid var(--line);color:var(--muted)}
-.pay-prices b{color:var(--fg)}
-.acct{display:grid;gap:4px;padding:14px 16px;border-radius:12px;background:rgb(var(--tint-rgb) / .04);border:1px solid var(--line)}
-.acct small{color:var(--dim);font-size:13px}
-.acct .num-row .mono{font-size:17px}
-.plan-pick{grid-column:1/-1;border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}
-.plan-pick legend{padding:0;margin-bottom:6px;font-size:14px;font-weight:500}
-.plan-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.plan-opts input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-.plan-opts label{display:grid;gap:2px;padding:14px 16px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg-2);cursor:pointer;transition:border-color .2s,background .2s}
-.plan-opts label small{font-weight:400;color:var(--dim);font-size:13px}
-.plan-opts input:checked + label{border-color:var(--cyan);background:rgba(34,211,238,.08);box-shadow:0 0 0 1px var(--cyan) inset}
-.plan-opts input:focus-visible + label{outline:2px solid var(--cyan);outline-offset:2px}
-.plan-pick.invalid label{border-color:var(--err)}
-.amount-row{display:grid;grid-template-columns:1fr 110px;gap:8px}
-.amount-row input{direction:ltr;text-align:start}
-.drop{position:relative;display:grid;justify-items:center;gap:6px;padding:22px 16px;border:1.5px dashed var(--line-strong);border-radius:14px;background:var(--bg-2);text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
-.drop:hover,.drop.over{border-color:var(--cyan);background:rgba(34,211,238,.05)}
-.drop svg{width:30px;height:30px;color:var(--cyan)}
-.drop b{font-size:15px}
-.drop small{color:var(--dim);font-size:13px}
-.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.drop:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
-.field.invalid .drop{border-color:var(--err)}
-.file-chip{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg-2);min-width:0}
-.file-chip .thumb{flex:none;width:52px;height:52px;border-radius:8px;object-fit:cover;background:rgb(var(--tint-rgb) / .06);display:grid;place-items:center;font:600 12px var(--mono);color:var(--cyan)}
-.file-chip .meta{flex:1;min-width:0;display:grid}
-.file-chip .meta b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start}
-.file-chip .meta small{color:var(--dim);font-size:12.5px}
-.file-chip button{flex:none;border:1px solid var(--line-strong);background:transparent;color:var(--muted);border-radius:8px;padding:6px 10px;font:500 13px var(--font);cursor:pointer}
-.file-chip button:hover{color:var(--fg);border-color:var(--cyan)}
-#payForm textarea{min-height:80px}
-#payForm .field{align-content:start}
-@media (max-width:980px){.pay-grid{grid-template-columns:1fr}}
-@media (max-width:560px){.plan-opts{grid-template-columns:1fr}.pay-card{padding:22px}}
-
 .site-footer{border-top:1px solid var(--line);padding-block:40px;color:var(--muted);font-size:14px}
 .foot{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
 .foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}
@@ -851,70 +803,6 @@ dialog[open]{animation:rise .3s both}
   </div>
 </section>
 
-<section class="section" id="pay" aria-labelledby="pay-title">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="eyebrow">Payment</span>
-      <h2 id="pay-title" data-i18n="payTitle">الدفع وإرسال إيصال التحويل</h2>
-      <p data-i18n="payLead">سجّلت معنا؟ ادفع الرسوم كاملة أو على قسطين، ثم أرسل صورة إيصال التحويل أو ملف PDF من هنا لنؤكد دفعتك.</p>
-    </div>
-    <div class="pay-grid">
-      <div class="pay-side">
-        <div class="pay-card">
-          <h3 data-i18n="payHowTitle">كيف تدفع؟</h3>
-          <ol class="pay-steps">
-            <li><b data-i18n="payS1t">اختر طريقة الدفع</b><span data-i18n="payS1">كامل المبلغ مرة واحدة، أو على قسطين متساويين.</span></li>
-            <li><b data-i18n="payS2t">حوّل المبلغ</b><span data-i18n="payS2">إلى حساب الأكاديمية. بيانات الحساب موضّحة أدناه.</span></li>
-            <li><b data-i18n="payS3t">أرسل الإيصال</b><span data-i18n="payS3">ارفع صورة الإيصال أو ملف PDF في النموذج.</span></li>
-            <li><b data-i18n="payS4t">نؤكد دفعتك</b><span data-i18n="payS4">نراجع التحويل ونؤكد لك الاستلام على واتساب.</span></li>
-          </ol>
-          <div class="pay-prices" id="payPrices"></div>
-        </div>
-        <div class="pay-card" id="payAccounts"></div>
-      </div>
-
-      <div class="form-card">
-        <div class="form-head">
-          <h3 data-i18n="payFormTitle">أرسل إيصال الدفع</h3>
-        </div>
-        <form id="payForm" novalidate>
-          <div class="field"><label for="p-name"><span data-i18n="fName">الاسم الكامل</span> <span class="req">*</span></label><input id="p-name" name="name" autocomplete="name" required><span class="hint" data-i18n="payNameHint">كما كتبته عند التسجيل.</span><span class="err" id="e-pname"></span></div>
-          <div class="field"><label for="p-phone"><span data-i18n="fPhone">رقم الجوال / واتساب</span> <span class="req">*</span></label><input id="p-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+966 5x xxx xxxx" required><span class="err" id="e-pphone"></span></div>
-          <div class="field full cfield"><span class="flabel" id="p-course-lbl"><span data-i18n="payCourses">الدورات التي تدفع لها</span> <span class="req">*</span> <small data-i18n="fCoursesHint">يمكنك اختيار أكثر من دورة</small></span><div class="cpick" id="p-pick" role="group" aria-labelledby="p-course-lbl"></div><input type="hidden" id="p-course" name="course"><span class="err" id="e-pcourse"></span></div>
-          <fieldset class="plan-pick" id="p-plan-field">
-            <legend><span data-i18n="payPlan">نوع الدفعة</span> <span class="req">*</span></legend>
-            <div class="plan-opts">
-              <input type="radio" name="plan" id="pp-full" value="full"><label for="pp-full"><span data-i18n="payFull">كامل المبلغ</span><small data-i18n="payFullHint">دفعة واحدة تغطي رسوم الدورة كاملة</small></label>
-              <input type="radio" name="plan" id="pp-inst" value="installment"><label for="pp-inst"><span data-i18n="payInst">قسط</span><small data-i18n="payInstHint">الرسوم على قسطين، وهذا أحدهما</small></label>
-            </div>
-            <span class="err" id="e-pplan"></span>
-          </fieldset>
-          <div class="field" id="p-inst-field" hidden><label for="p-inst"><span data-i18n="payInstNo">رقم القسط</span> <span class="req">*</span></label><select id="p-inst" name="installment"></select><span class="err" id="e-pinst"></span></div>
-          <div class="field"><label for="p-amount"><span data-i18n="payAmount">المبلغ المحوَّل</span> <span class="req">*</span></label><div class="amount-row"><input id="p-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" required><select id="p-currency" name="currency" aria-label="Currency"></select></div><span class="err" id="e-pamount"></span></div>
-          <div class="field"><label for="p-date"><span data-i18n="payDate">تاريخ التحويل</span> <span class="req">*</span></label><input id="p-date" name="date" type="date" required><span class="err" id="e-pdate"></span></div>
-          <div class="field full" id="p-file-field">
-            <span class="lbl-like" style="font-size:14px;font-weight:500"><span data-i18n="payFile">إيصال التحويل</span> <span class="req" style="color:var(--cyan)">*</span></span>
-            <label class="drop" id="pDrop">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-              <b data-i18n="payFilePick">اختر صورة الإيصال أو ملف PDF</b>
-              <small data-i18n="payFileHint">صورة (JPG أو PNG) أو PDF، حتى 8 ميغابايت</small>
-              <input id="p-file" name="file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.pdf,.heic">
-            </label>
-            <div class="file-chip" id="pChip" hidden></div>
-            <span class="err" id="e-pfile"></span>
-          </div>
-          <div class="field full"><label for="p-note" data-i18n="payNote">ملاحظة (اختياري)</label><textarea id="p-note" name="note" maxlength="1000" data-i18n-ph="payNotePh" placeholder="مثال: التحويل من حساب والدي باسم …"></textarea></div>
-          <div class="hp" aria-hidden="true"><label for="p-website">Website</label><input id="p-website" name="website" tabindex="-1" autocomplete="off"></div>
-          <div class="form-foot">
-            <button class="btn btn-primary" type="submit" id="paySubmit" data-i18n="paySubmit">أرسل الإيصال</button>
-            <span class="hint" data-i18n="payPrivacy">يُحفظ الإيصال بشكل خاص، ولا يطّلع عليه إلا إدارة الأكاديمية.</span>
-            <div id="payStatus" aria-live="polite"></div>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</section>
 </main>
 
 <footer class="site-footer">
@@ -924,7 +812,7 @@ dialog[open]{animation:rise .3s both}
       <span class="brand-name"><b data-i18n="brandName">خطوة كود</b><small data-i18n="brandSub">Khatwa Code</small></span>
     </a>
     <nav data-i18n-aria="navFoot" aria-label="روابط التذييل">
-      <a href="#courses" data-i18n="navCourses">الدورات</a><a href="#roadmap" data-i18n="navPath">مسار التعلم</a><a href="#reviews" data-reviews-link hidden data-i18n="navReviews">التقييمات</a><a href="#faq" data-i18n="navFaq">الأسئلة الشائعة</a><a href="#contact" data-i18n="navContact">تواصل معنا</a><a href="#pay" data-i18n="navPay">الدفع</a>
+      <a href="#courses" data-i18n="navCourses">الدورات</a><a href="#roadmap" data-i18n="navPath">مسار التعلم</a><a href="#reviews" data-reviews-link hidden data-i18n="navReviews">التقييمات</a><a href="#faq" data-i18n="navFaq">الأسئلة الشائعة</a><a href="#contact" data-i18n="navContact">تواصل معنا</a>
     </nav>
     <p>© <span id="year">2026</span> Khatwa Code</p>
   </div>
@@ -960,18 +848,6 @@ const SITE = {
 const PRICES = {
   course:  { usd: 30 },
   diploma: { usd: 100 }
-};
-
-/* قسم الدفع (#pay) | Payment section
-   accounts: حسابات التحويل التي تظهر للطالب. فارغة = نطلب منه بيانات الحساب على واتساب.
-   Bank accounts shown to students. Empty = students ask for the details on WhatsApp. Example:
-     { bank: { ar: "بنك الخرطوم (بنكك)", en: "Bank of Khartoum (Bankak)" }, holder: "Mohammed Salih Musa", number: "1234567", note: { ar: "", en: "" } }
-   currencies: العملات التي يمكن أن يحوّل بها الطالب / currencies a student can transfer in (also allowed: "SAR").
-   maxInstallments: أكبر رقم قسط في القائمة / highest installment number in the list. */
-const PAYMENT = {
-  accounts: [],
-  currencies: ["USD", "SDG"],
-  maxInstallments: 2
 };
 const DIPLOMA = {
   id: "diploma",
@@ -1092,8 +968,8 @@ const FAQ = [
    {ar:"املأ نموذج الاستفسار في أسفل الصفحة أو راسلنا مباشرة على واتساب، وسنتواصل معك بتفاصيل الدورة وخطوات التسجيل.",
     en:"Fill in the enquiry form below or message us on WhatsApp, and we'll get back to you with course details and next steps."}],
   [{ar:"ما الرسوم وطرق الدفع؟", en:"What are the fees and payment options?"},
-   {ar:"كل دورة 30 دولاراً، والدبلومة الكاملة بالدورات الأربع 100 دولار بدلاً من 120 دولاراً. يمكنك الدفع مرة واحدة أو على قسطين متساويين: اختر التقسيط في نموذج التسجيل وسنتواصل معك لتحديد موعد كل قسط. نرسل لك طرق الدفع المتاحة عند التواصل معنا، وبعد التحويل أرسل صورة الإيصال من قسم «الدفع» في أسفل الصفحة.",
-    en:"Each course is $30. The Full Diploma, with all four courses, is $100 instead of $120. You can pay in full or in two equal installments: choose installments in the registration form and we'll contact you to agree when each one is due. We'll send you the payment options when you get in touch, and after you transfer, send us the receipt from the Payment section at the bottom of the page."}]
+   {ar:"كل دورة 30 دولاراً، والدبلومة الكاملة بالدورات الأربع 100 دولار بدلاً من 120 دولاراً. يمكنك الدفع مرة واحدة أو على قسطين متساويين: اختر التقسيط في نموذج التسجيل وسنتواصل معك لتحديد موعد كل قسط. نرسل لك طرق الدفع المتاحة عند التواصل معنا.",
+    en:"Each course is $30. The Full Diploma, with all four courses, is $100 instead of $120. You can pay in full or in two equal installments: choose installments in the registration form and we'll contact you to agree when each one is due. We'll send you the payment options when you get in touch."}]
 ];
 
 /* English text for the fixed parts of the page (the Arabic is read from the HTML) */
@@ -1142,19 +1018,7 @@ const EN = {
   fName:"Full name", fPhone:"Mobile / WhatsApp", fEmail:"Email", fCourse:"Course", fLevel:"Your current level", fMsg:"Message (optional)",
   fPlan:"Payment", fPlanHint:"Choose installments to pay the fee in two equal parts. We'll contact you to agree when each one is due.",
   fMsgPh:"Tell us your goal or any question you have", submit:"Send request",
-  navPay:"Payment", payTitle:"Payment and transfer receipt",
-  payLead:"Registered with us? Pay the fee in full or in two installments, then send a photo of your transfer receipt or a PDF here so we can confirm your payment.",
-  payHowTitle:"How to pay", payS1t:"Choose how to pay", payS1:"The full amount at once, or in two equal installments.",
-  payS2t:"Transfer the amount", payS2:"To the academy's account. The account details are below.",
-  payS3t:"Send the receipt", payS3:"Upload a photo of the receipt or a PDF in the form.",
-  payS4t:"We confirm your payment", payS4:"We check the transfer and confirm it with you on WhatsApp.",
-  payFormTitle:"Send your payment receipt", payNameHint:"As you entered it when you registered.", payCourse:"Course you're paying for",
-  payPlan:"This payment is", payFull:"The full amount", payFullHint:"One payment that covers the whole fee", payInst:"An installment", payInstHint:"The fee is paid in two installments; this is one of them",
-  payInstNo:"Installment number", payAmount:"Amount transferred", payDate:"Transfer date", payFile:"Transfer receipt",
-  payFilePick:"Choose a photo of the receipt or a PDF", payFileHint:"Image (JPG or PNG) or PDF, up to 8 MB",
-  fCourses:"Courses", fCoursesHint:"You can choose more than one", payCourses:"Courses you're paying for",
-  payNote:"Note (optional)", payNotePh:"e.g. The transfer was made from my father's account in the name of …",
-  paySubmit:"Send receipt", payPrivacy:"Your receipt is stored privately and only the academy's team can see it."
+  fCourses:"Courses", fCoursesHint:"You can choose more than one"
 };
 
 /* Strings used by the scripts below */
@@ -1198,40 +1062,10 @@ const UI = {
 Object.assign(UI.ar, {
   total:"الإجمالي", nCourses:n => n === 1 ? "دورة واحدة" : n === 2 ? "دورتان" : `${n} دورات`, pickNone:"اختر دورة أو أكثر لترى الإجمالي.",
   allFour:`اخترت الدورات الأربع، فتُحسب لك بسعر الدبلومة الكاملة.`, diplomaIncl:"تشمل الدورات الأربع", errCourses:"اختر دورة واحدة على الأقل.",
-  payPrices:"الرسوم", payPerCourse:"الدورة الواحدة", payDiploma:"الدبلومة الكاملة",
-  payAcctTitle:"بيانات التحويل", payAcctNone:"نرسل لك بيانات الحساب على واتساب عند تسجيلك. إن لم تصلك بعد، اطلبها الآن.",
-  payAcctAsk:"اطلب بيانات التحويل على واتساب", payAcctMsg:"مرحباً، أرغب في الحصول على بيانات التحويل لدفع رسوم الدورة.",
-  payHolder:"اسم صاحب الحساب", payNumber:"رقم الحساب", copyAcct:"نسخ",
-  payChooseCourse:"اختر الدورة", payInstN:n => ["القسط الأول","القسط الثاني","القسط الثالث","القسط الرابع","القسط الخامس","القسط السادس","القسط السابع","القسط الثامن","القسط التاسع","القسط العاشر","القسط الحادي عشر","القسط الثاني عشر"][n-1] || `القسط ${n}`,
-  payChooseInst:"اختر رقم القسط", payCur:{USD:"دولار $", SDG:"جنيه سوداني", SAR:"ريال سعودي"},
-  errPname:"اكتب اسمك الكامل.", errPcourse:"اختر الدورة التي تدفع لها.", errPplan:"اختر: كامل المبلغ أو قسط.", errPinst:"اختر رقم القسط.",
-  errPamount:"اكتب المبلغ الذي حوّلته بالأرقام.", errPdate:"اختر تاريخ التحويل (لا يكون في المستقبل).", errPfile:"أرفق صورة الإيصال أو ملف PDF.",
-  errPtype:"نقبل الصور (JPG أو PNG أو WebP أو HEIC) أو ملفات PDF فقط.", errPsize:"حجم الملف أكبر من 8 ميغابايت. أرسل صورة أصغر أو لقطة شاشة للإيصال.",
-  payRemove:"إزالة", payPreparing:"جارٍ تجهيز الملف…", paySending:"جارٍ رفع الإيصال…",
-  payOkTitle:"تم استلام إيصالك.", payOkText:"سنراجع التحويل ونؤكد لك الاستلام على واتساب.",
-  payBadTitle:"تعذّر إرسال الإيصال.", payBadText:"تحقق من اتصالك بالإنترنت وحاول مرة أخرى، أو أرسل الإيصال على واتساب.", payBadBtn:"أرسل على واتساب",
-  payBusy:"يوجد ضغط الآن. انتظر دقيقة وحاول مرة أخرى.",
-  payDemoTitle:"رفع الإيصالات غير مفعّل بعد.", payDemoText:"أرسل صورة الإيصال على واتساب، وستجد الرسالة جاهزة بالبيانات التي أدخلتها.",
-  paySumHead:"مرحباً، أرسل لكم إيصال دفع:", paySumPlan:"الدفعة", paySumAmount:"المبلغ", paySumDate:"تاريخ التحويل"
 });
 Object.assign(UI.en, {
   total:"Total", nCourses:n => n === 1 ? "1 course" : `${n} courses`, pickNone:"Choose one or more courses to see the total.",
   allFour:"You chose all four courses, so you pay the Full Diploma price.", diplomaIncl:"All four courses included", errCourses:"Choose at least one course.",
-  payPrices:"Fees", payPerCourse:"Per course", payDiploma:"Full Diploma",
-  payAcctTitle:"Transfer details", payAcctNone:"We send you the account details on WhatsApp when you register. If you don't have them yet, ask us now.",
-  payAcctAsk:"Ask for transfer details on WhatsApp", payAcctMsg:"Hello, I'd like the transfer details to pay my course fee.",
-  payHolder:"Account holder", payNumber:"Account number", copyAcct:"Copy",
-  payChooseCourse:"Choose a course", payInstN:n => ["1st","2nd","3rd"][n-1] ? ["1st","2nd","3rd"][n-1] + " installment" : n + "th installment",
-  payChooseInst:"Choose the installment", payCur:{USD:"USD $", SDG:"SDG", SAR:"SAR"},
-  errPname:"Enter your full name.", errPcourse:"Choose the course you're paying for.", errPplan:"Choose: full amount or installment.", errPinst:"Choose the installment number.",
-  errPamount:"Enter the amount you transferred, in numbers.", errPdate:"Choose the transfer date (not in the future).", errPfile:"Attach a photo of the receipt or a PDF.",
-  errPtype:"We accept images (JPG, PNG, WebP or HEIC) or PDF files only.", errPsize:"The file is larger than 8 MB. Send a smaller photo or a screenshot of the receipt.",
-  payRemove:"Remove", payPreparing:"Preparing the file…", paySending:"Uploading receipt…",
-  payOkTitle:"We received your receipt.", payOkText:"We'll check the transfer and confirm it with you on WhatsApp.",
-  payBadTitle:"Your receipt couldn't be sent.", payBadText:"Check your connection and try again, or send the receipt on WhatsApp.", payBadBtn:"Send on WhatsApp",
-  payBusy:"We're busy right now. Wait a minute and try again.",
-  payDemoTitle:"Receipt upload isn't switched on yet.", payDemoText:"Send a photo of your receipt on WhatsApp; the message is pre-filled with what you entered.",
-  paySumHead:"Hello, I'm sending a payment receipt:", paySumPlan:"Payment", paySumAmount:"Amount", paySumDate:"Transfer date"
 });
 
 /* ===================== التطبيق | APP ===================== */
@@ -1470,7 +1304,7 @@ if ("IntersectionObserver" in window){
   const io = new IntersectionObserver(es => es.forEach(en => {
     if (en.isIntersecting) links.forEach(l => l.classList.toggle("active", l.getAttribute("href") === "#" + en.target.id));
   }), {rootMargin:"-45% 0px -50% 0px"});
-  ["home","about","courses","roadmap","reviews","faq","contact","pay"].forEach(id => { const s = document.getElementById(id); if (s) io.observe(s); });
+  ["home","about","courses","roadmap","reviews","faq","contact"].forEach(id => { const s = document.getElementById(id); if (s) io.observe(s); });
 }
 
 /* Enquiry form */
@@ -1630,153 +1464,6 @@ async function loadReviews(){
   } catch {}
 }
 
-/* Payment receipts (#pay)
-   POST { type:"payment", name, phone, email, course, plan:"full"|"installment", installment, amount, currency, date, note, lang, website,
-          file:{ name, type, data:<base64> } } → saved to Google Drive + the "Payments" tab as Pending, confirmed in admin.html */
-const PAY_MAX = 8 * 1024 * 1024;
-const PAY_TYPES = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
-const payForm = $("#payForm");
-let payFile = null, payThumb = "";
-const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
-const payCourseLabel = v => pickLabel(v);
-function renderPay(){
-  $("#payPrices").innerHTML = `<span>${esc(t("payPerCourse"))}: <b>${esc(priceText(PRICES.course))}</b></span><span>${esc(t("payDiploma"))}: <b>${esc(priceText(PRICES.diploma))}</b></span><span>${esc(t("instShort"))}</span>`;
-  const accts = PAYMENT.accounts.filter(a => a && a.number);
-  $("#payAccounts").innerHTML = `<h3>${esc(t("payAcctTitle"))}</h3>` + (accts.length
-    ? accts.map((a, i) => `<div class="acct"><b>${esc(L(a.bank))}</b>${a.holder ? `<small>${esc(t("payHolder"))}: <bdi>${esc(a.holder)}</bdi></small>` : ""}<div class="num-row"><span class="mono" id="acct-${i}">${esc(a.number)}</span><button class="copy-btn" type="button" data-copy="${i}">${esc(t("copyAcct"))}</button></div>${L(a.note) ? `<small>${esc(L(a.note))}</small>` : ""}</div>`).join("") +
-      `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${waLink(t("payAcctMsg"))}" style="justify-self:start">${esc(t("askWa"))}</a>`
-    : `<p>${esc(t("payAcctNone"))}</p><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(t("payAcctMsg"))}" style="justify-self:start">${esc(t("payAcctAsk"))}</a>`);
-  $("#payAccounts").querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
-    const a = accts[+b.dataset.copy];
-    try { await navigator.clipboard.writeText(a.number); b.textContent = t("copied"); } catch { const r = document.createRange(); r.selectNodeContents($("#acct-" + b.dataset.copy)); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
-    setTimeout(() => b.textContent = t("copyAcct"), 2000);
-  });
-  renderPick("p", false);
-  const is = $("#p-inst"), iv = is.value;
-  is.innerHTML = `<option value="">${esc(t("payChooseInst"))}</option>` + Array.from({length: PAYMENT.maxInstallments}, (_, i) => `<option value="${i+1}">${esc(t("payInstN")(i+1))}</option>`).join("");
-  is.value = iv;
-  const cur = $("#p-currency"), curv = cur.value || PAYMENT.currencies[0];
-  cur.innerHTML = PAYMENT.currencies.map(c => `<option value="${c}">${esc(t("payCur")[c] || c)}</option>`).join("");
-  cur.value = curv;
-  const dt = $("#p-date"); dt.max = todayISO(); if (!dt.value) dt.value = todayISO();
-  renderPayFile();
-}
-function renderPayFile(){
-  const chip = $("#pChip");
-  $("#pDrop").hidden = !!payFile; chip.hidden = !payFile;
-  if (!payFile) { chip.innerHTML = ""; return; }
-  const isPdf = payFile.type === "application/pdf";
-  chip.innerHTML = (payThumb ? `<img class="thumb" src="${payThumb}" alt="">` : `<span class="thumb">${isPdf ? "PDF" : "IMG"}</span>`) +
-    `<span class="meta"><b>${esc(payFile.name)}</b><small>${esc(fmtSize(payFile.size))}</small></span><button type="button" id="pRemove">${esc(t("payRemove"))}</button>`;
-  $("#pRemove").onclick = () => { setPayFile(null); $("#p-file").focus(); };
-}
-function fileType(f){
-  if (PAY_TYPES.test(f.type)) return f.type;
-  const ext = (f.name.split(".").pop() || "").toLowerCase();
-  return { jpg:"image/jpeg", jpeg:"image/jpeg", png:"image/png", webp:"image/webp", heic:"image/heic", heif:"image/heif", pdf:"application/pdf" }[ext] || "";
-}
-function setPayFile(f){
-  if (payThumb) URL.revokeObjectURL(payThumb);
-  payFile = f; payThumb = f && /^image\/(jpeg|png|webp)$/.test(f.type) ? URL.createObjectURL(f) : "";
-  if (!f) $("#p-file").value = "";
-  renderPayFile();
-  if (f || $("#p-file-field").classList.contains("invalid")) payCheck("file");
-}
-$("#p-file").addEventListener("change", e => { const f = e.target.files[0]; if (f) setPayFile(f); });
-["dragenter","dragover"].forEach(ev => $("#pDrop").addEventListener(ev, e => { e.preventDefault(); $("#pDrop").classList.add("over"); }));
-["dragleave","drop"].forEach(ev => $("#pDrop").addEventListener(ev, () => $("#pDrop").classList.remove("over")));
-$("#pDrop").addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setPayFile(f); });
-
-function payPlan(){ const r = payForm.querySelector('input[name="plan"]:checked'); return r ? r.value : ""; }
-function suggestAmount(){
-  const a = $("#p-amount"), course = $("#p-course").value, total = pickTotal(pickIds(course));
-  if (a.dataset.touched === "1" || !payPlan() || $("#p-currency").value !== "USD" || !course) return;
-  const part = payPlan() === "installment" ? Math.round(total / PAYMENT.maxInstallments * 100) / 100 : total;   // each installment = an equal share
-  a.value = part ? String(part) : "";
-  if ($("#p-amount").closest(".field").classList.contains("invalid")) payCheck("amount");
-}
-payForm.addEventListener("change", e => {
-  if (e.target.name === "plan") {
-    $("#p-inst-field").hidden = payPlan() !== "installment";
-    payCheck("plan"); suggestAmount();
-  }
-  if (e.target.id === "p-currency") suggestAmount();
-});
-$("#p-pick").addEventListener("pick", () => { suggestAmount(); if ($("#p-pick").closest(".field").classList.contains("invalid")) payCheck("course"); });
-$("#p-amount").addEventListener("input", e => { e.target.dataset.touched = e.target.value ? "1" : ""; });
-
-const toNum = v => Number(String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[٫,]/g, ".").replace(/[^\d.]/g, ""));
-const payRules = {
-  name:   { el:"p-name",   err:"e-pname",   ok:() => $("#p-name").value.trim().length >= 3 || t("errPname") },
-  phone:  { el:"p-phone",  err:"e-pphone",  ok:() => /^\+?[0-9\s-]{8,16}$/.test($("#p-phone").value.trim()) || t("errPhone") },
-  course: { el:"p-course", err:"e-pcourse", ok:() => !!$("#p-course").value || t("errCourses") },
-  plan:   { el:"pp-full",  err:"e-pplan",   box:"p-plan-field", ok:() => !!payPlan() || t("errPplan") },
-  inst:   { el:"p-inst",   err:"e-pinst",   ok:() => payPlan() !== "installment" || !!$("#p-inst").value || t("errPinst") },
-  amount: { el:"p-amount", err:"e-pamount", ok:() => { const v = $("#p-amount").value.trim(); return (/^[\d٠-٩.,٫\s]+$/.test(v) && toNum(v) > 0) || t("errPamount"); } },
-  date:   { el:"p-date",   err:"e-pdate",   ok:() => { const v = $("#p-date").value; return (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= todayISO()) || t("errPdate"); } },
-  file:   { el:"p-file",   err:"e-pfile",   box:"p-file-field", ok:() => !payFile ? t("errPfile") : !fileType(payFile) ? t("errPtype") : payFile.size > (/^image\/(jpeg|png|webp)$/.test(fileType(payFile)) ? 25 * 1048576 : PAY_MAX) ? t("errPsize") : true }
-};
-function payCheck(k){
-  const R = payRules[k], r = R.ok(), good = r === true, el = $("#" + R.el);
-  (R.box ? $("#" + R.box) : el.closest(".field")).classList.toggle("invalid", !good);
-  $("#" + R.err).textContent = good ? "" : r;
-  el.setAttribute("aria-invalid", !good); el.setAttribute("aria-describedby", R.err);
-  return good;
-}
-["name","phone","inst","amount","date"].forEach(k => { const el = $("#" + payRules[k].el);
-  el.addEventListener("blur", () => { if (el.value) payCheck(k); });
-  el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { if (el.closest(".field").classList.contains("invalid")) payCheck(k); }); });
-
-// Big phone photos are shrunk (max 2000 px, JPEG) so the upload is fast on a slow connection. PDFs and HEIC are sent as they are.
-function readB64(blob){ return new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = fail; r.readAsDataURL(blob); }); }
-async function shrink(file, type){
-  if (!/^image\/(jpeg|png|webp)$/.test(type) || file.size < 1.2 * 1048576) return { blob:file, type };
-  try {
-    const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = payThumb || URL.createObjectURL(file); });
-    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-    const out = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
-    return out && out.size < file.size ? { blob:out, type:"image/jpeg" } : { blob:file, type };
-  } catch { return { blob:file, type }; }
-}
-function paySummary(d){
-  return [t("paySumHead"), `${t("sumName")}: ${d.name}`, `${t("sumPhone")}: ${d.phone}`, `${t("sumCourse")}: ${courseName(d.course)}`,
-    `${t("paySumPlan")}: ${d.plan === "installment" ? t("payInstN")(+d.installment) : t("payFull")}`,
-    `${t("paySumAmount")}: ${d.amount} ${d.currency}`, `${t("paySumDate")}: ${d.date}`, d.note ? `${t("sumMsg")}: ${d.note}` : ""].filter(Boolean).join("\n");
-}
-payForm.addEventListener("submit", async e => {
-  e.preventDefault();
-  const st = $("#payStatus");
-  const bad = Object.keys(payRules).filter(k => !payCheck(k));
-  if (bad.length) { st.innerHTML = `<div class="status bad">${esc(t("fixFields"))}</div>`; (bad[0] === "course" ? $("#p-pick input") : $("#" + payRules[bad[0]].el)).focus(); return; }
-  const f = payForm.elements;
-  const d = { type:"payment", name:f.name.value.trim(), phone:f.phone.value.trim(), course:payCourseLabel(f.course.value), plan:payPlan(),
-    installment: payPlan() === "installment" ? +f.installment.value : 0, amount: toNum(f.amount.value), currency:f.currency.value,
-    date:f.date.value, note:f.note.value.trim(), lang, website:f.website.value };
-  if (!SITE.googleSheetUrl) {
-    st.innerHTML = `<div class="status info"><b>${esc(t("payDemoTitle"))}</b><span>${esc(t("payDemoText"))}</span><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(paySummary(d))}">${esc(t("payBadBtn"))}</a></div>`;
-    return;
-  }
-  const btn = $("#paySubmit"), label = btn.textContent; btn.disabled = true; btn.textContent = t("payPreparing"); st.innerHTML = "";
-  try {
-    const { blob, type } = await shrink(payFile, fileType(payFile));
-    if (blob.size > PAY_MAX) throw new Error("too_big");
-    d.file = { name: payFile.name.slice(0, 120), type, data: await readB64(blob) };
-    btn.textContent = t("paySending");
-    const res = await fetch(SITE.googleSheetUrl, {method:"POST", body:JSON.stringify(d)});
-    const out = await res.json();
-    if (!res.ok || out.result !== "success") throw new Error(out.error || res.status);
-    payForm.reset(); setPick("p", []); $("#p-amount").dataset.touched = ""; $("#p-inst-field").hidden = true; setPayFile(null); renderPay();
-    st.innerHTML = `<div class="status ok"><b>${esc(t("payOkTitle"))}</b><span>${esc(t("payOkText"))}</span></div>`;
-  } catch (err) {
-    const code = err && err.message;
-    if (code === "too_big" || code === "bad_file") { const msg = code === "too_big" ? t("errPsize") : t("errPtype"); $("#p-file-field").classList.add("invalid"); $("#e-pfile").textContent = msg; st.innerHTML = `<div class="status bad">${esc(msg)}</div>`; }
-    else st.innerHTML = `<div class="status bad"><b>${esc(t("payBadTitle"))}</b><span>${esc(code === "busy" ? t("payBusy") : t("payBadText"))}</span><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(paySummary(d))}">${esc(t("payBadBtn"))}</a></div>`;
-  } finally { btn.disabled = false; btn.textContent = label; }
-});
-
 /* Language switch */
 function setLang(next, save){
   lang = next;
@@ -1785,7 +1472,7 @@ function setLang(next, save){
   if (save) { try { localStorage.setItem("cp-lang", lang); } catch {} }
   $("#langLabel").textContent = lang === "ar" ? "EN" : "ع";
   const lb = $("#langBtn"); lb.setAttribute("aria-label", t("langSwitch")); lb.lang = lang === "ar" ? "en" : "ar";
-  applyStatic(); renderPortrait(); renderAbout(); renderCourses(); renderRoadmap(); renderProjects(); renderFaq(); renderContact(); renderFormOptions(); renderReviews(); renderPay();
+  applyStatic(); renderPortrait(); renderAbout(); renderCourses(); renderRoadmap(); renderProjects(); renderFaq(); renderContact(); renderFormOptions(); renderReviews();
   $("#demoBadge").hidden = !!SITE.googleSheetUrl;
   $("#projects").hidden = !SITE.showStudentProjects;
   menuBtn.setAttribute("aria-label", t(navLinks.classList.contains("open") ? "menuClose" : "menuOpen"));
@@ -1794,8 +1481,6 @@ function setLang(next, save){
   if (openId) openCourse(openId);
   if (rvState.loaded) Object.keys(rvRules).forEach(n => { if ($("#" + rvRules[n].field).classList.contains("invalid")) rvCheck(n); });
   $("#rvStatus").innerHTML = "";
-  Object.keys(payRules).forEach(k => { const R = payRules[k]; if ((R.box ? $("#" + R.box) : $("#" + R.el).closest(".field")).classList.contains("invalid")) payCheck(k); });
-  $("#payStatus").innerHTML = "";
 }
 /* Theme switch: follows the device until the visitor picks one */
 const darkMQ = matchMedia("(prefers-color-scheme: dark)");
