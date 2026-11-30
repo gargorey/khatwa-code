@@ -624,7 +624,8 @@ const PY_COLOR = { "Pending":"var(--warn)", "Confirmed":"var(--ok)", "Rejected":
 const phoneKey = p => digits(p).slice(-9);   // +966 50…, 0050… and 050… all end the same way
 const money = (n, c) => c === "USD" ? "$" + Number(n).toLocaleString(undefined, {maximumFractionDigits:2}) : Number(n).toLocaleString(undefined, {maximumFractionDigits:2}) + " " + (c || "");
 const ordinal = n => n + (["th","st","nd","rd"][(n % 100 - 20) % 10] || ["th","st","nd","rd"][n % 100] || "th");
-const payKind = p => p.plan === "installment" ? `<span class="tag-inst">${p.installment ? ordinal(p.installment) + " installment" : "Installment"}</span>` : `<span class="tag-full">Paid in full</span>`;
+const INSTALLMENTS = 2;   // same as PAYMENT.maxInstallments in index.html
+const payKind = p => p.plan === "installment" ? `<span class="tag-inst">${p.installment ? `Installment ${p.installment} of ${INSTALLMENTS}` : "Installment"}</span>` : `<span class="tag-full">Paid in full</span>`;
 async function loadPayments(){
   if (!DEMO && scriptVersion < 6) { payments = null; paymentsErr = "old"; renderPayments(); return; }
   try { payments = (await api("payments")).payments || []; paymentsErr = ""; }
