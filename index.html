@@ -839,7 +839,7 @@ dialog[open]{animation:rise .3s both}
           <div class="field"><label for="f-phone"><span data-i18n="fPhone">رقم الجوال / واتساب</span> <span class="req">*</span></label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+966 5x xxx xxxx" required><span class="err" id="e-phone"></span></div>
           <div class="field full"><label for="f-email"><span data-i18n="fEmail">البريد الإلكتروني</span> <span class="req">*</span></label><input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required><span class="err" id="e-email"></span></div>
           <div class="field full cfield"><span class="flabel" id="f-course-lbl"><span data-i18n="fCourses">الدورات المطلوبة</span> <span class="req">*</span> <small data-i18n="fCoursesHint">يمكنك اختيار أكثر من دورة</small></span><div class="cpick" id="f-pick" role="group" aria-labelledby="f-course-lbl"></div><input type="hidden" id="f-course" name="course"><span class="err" id="e-course"></span></div>
-          <div class="field full"><label for="f-plan"><span data-i18n="fPlan">طريقة الدفع</span> <span class="req">*</span></label><select id="f-plan" name="plan" required></select><span class="err" id="e-plan"></span><span class="hint" data-i18n="fPlanHint">اختر التقسيط إن أردت الدفع على دفعات، وسنتواصل معك لتحديد جدول الأقساط المناسب لك.</span></div>
+          <div class="field full"><label for="f-plan"><span data-i18n="fPlan">طريقة الدفع</span> <span class="req">*</span></label><select id="f-plan" name="plan" required></select><span class="err" id="e-plan"></span><span class="hint" data-i18n="fPlanHint">اختر التقسيط إن أردت دفع الرسوم على قسطين متساويين، وسنتواصل معك لتحديد موعد كل قسط.</span></div>
           <div class="field full"><label for="f-msg" data-i18n="fMsg">رسالتك (اختياري)</label><textarea id="f-msg" name="message" data-i18n-ph="fMsgPh" placeholder="أخبرنا بهدفك من التعلّم أو أي سؤال لديك"></textarea></div>
           <div class="form-foot">
             <button class="btn btn-primary" type="submit" id="submitBtn" data-i18n="submit">أرسل الطلب</button>
@@ -856,14 +856,14 @@ dialog[open]{animation:rise .3s both}
     <div class="sec-head">
       <span class="eyebrow">Payment</span>
       <h2 id="pay-title" data-i18n="payTitle">الدفع وإرسال إيصال التحويل</h2>
-      <p data-i18n="payLead">سجّلت معنا؟ ادفع الرسوم كاملة أو على أقساط، ثم أرسل صورة إيصال التحويل أو ملف PDF من هنا لنؤكد دفعتك.</p>
+      <p data-i18n="payLead">سجّلت معنا؟ ادفع الرسوم كاملة أو على قسطين، ثم أرسل صورة إيصال التحويل أو ملف PDF من هنا لنؤكد دفعتك.</p>
     </div>
     <div class="pay-grid">
       <div class="pay-side">
         <div class="pay-card">
           <h3 data-i18n="payHowTitle">كيف تدفع؟</h3>
           <ol class="pay-steps">
-            <li><b data-i18n="payS1t">اختر طريقة الدفع</b><span data-i18n="payS1">كامل المبلغ مرة واحدة، أو بالتقسيط على دفعات نتفق عليها معك.</span></li>
+            <li><b data-i18n="payS1t">اختر طريقة الدفع</b><span data-i18n="payS1">كامل المبلغ مرة واحدة، أو على قسطين متساويين.</span></li>
             <li><b data-i18n="payS2t">حوّل المبلغ</b><span data-i18n="payS2">إلى حساب الأكاديمية. بيانات الحساب موضّحة أدناه.</span></li>
             <li><b data-i18n="payS3t">أرسل الإيصال</b><span data-i18n="payS3">ارفع صورة الإيصال أو ملف PDF في النموذج.</span></li>
             <li><b data-i18n="payS4t">نؤكد دفعتك</b><span data-i18n="payS4">نراجع التحويل ونؤكد لك الاستلام على واتساب.</span></li>
@@ -885,7 +885,7 @@ dialog[open]{animation:rise .3s both}
             <legend><span data-i18n="payPlan">نوع الدفعة</span> <span class="req">*</span></legend>
             <div class="plan-opts">
               <input type="radio" name="plan" id="pp-full" value="full"><label for="pp-full"><span data-i18n="payFull">كامل المبلغ</span><small data-i18n="payFullHint">دفعة واحدة تغطي رسوم الدورة كاملة</small></label>
-              <input type="radio" name="plan" id="pp-inst" value="installment"><label for="pp-inst"><span data-i18n="payInst">قسط</span><small data-i18n="payInstHint">دفعة من الأقساط المتفق عليها</small></label>
+              <input type="radio" name="plan" id="pp-inst" value="installment"><label for="pp-inst"><span data-i18n="payInst">قسط</span><small data-i18n="payInstHint">الرسوم على قسطين، وهذا أحدهما</small></label>
             </div>
             <span class="err" id="e-pplan"></span>
           </fieldset>
@@ -971,7 +971,7 @@ const PRICES = {
 const PAYMENT = {
   accounts: [],
   currencies: ["USD", "SDG"],
-  maxInstallments: 4
+  maxInstallments: 2
 };
 const DIPLOMA = {
   id: "diploma",
@@ -1092,8 +1092,8 @@ const FAQ = [
    {ar:"املأ نموذج الاستفسار في أسفل الصفحة أو راسلنا مباشرة على واتساب، وسنتواصل معك بتفاصيل الدورة وخطوات التسجيل.",
     en:"Fill in the enquiry form below or message us on WhatsApp, and we'll get back to you with course details and next steps."}],
   [{ar:"ما الرسوم وطرق الدفع؟", en:"What are the fees and payment options?"},
-   {ar:"كل دورة 30 دولاراً، والدبلومة الكاملة بالدورات الأربع 100 دولار بدلاً من 120 دولاراً. يمكنك الدفع مرة واحدة أو بالتقسيط: اختر التقسيط في نموذج التسجيل وسنتواصل معك لتحديد جدول الأقساط. نرسل لك طرق الدفع المتاحة عند التواصل معنا، وبعد التحويل أرسل صورة الإيصال من قسم «الدفع» في أسفل الصفحة.",
-    en:"Each course is $30. The Full Diploma, with all four courses, is $100 instead of $120. You can pay in full or in installments: choose installments in the registration form and we'll contact you to agree the schedule. We'll send you the payment options when you get in touch, and after you transfer, send us the receipt from the Payment section at the bottom of the page."}]
+   {ar:"كل دورة 30 دولاراً، والدبلومة الكاملة بالدورات الأربع 100 دولار بدلاً من 120 دولاراً. يمكنك الدفع مرة واحدة أو على قسطين متساويين: اختر التقسيط في نموذج التسجيل وسنتواصل معك لتحديد موعد كل قسط. نرسل لك طرق الدفع المتاحة عند التواصل معنا، وبعد التحويل أرسل صورة الإيصال من قسم «الدفع» في أسفل الصفحة.",
+    en:"Each course is $30. The Full Diploma, with all four courses, is $100 instead of $120. You can pay in full or in two equal installments: choose installments in the registration form and we'll contact you to agree when each one is due. We'll send you the payment options when you get in touch, and after you transfer, send us the receipt from the Payment section at the bottom of the page."}]
 ];
 
 /* English text for the fixed parts of the page (the Arabic is read from the HTML) */
@@ -1140,16 +1140,16 @@ const EN = {
   waTitle:"Fastest: WhatsApp", waLead:"Tap to chat now, or copy the number.", copy:"Copy number", waBtn:"Chat on WhatsApp",
   formTitle:"Enquiry & registration form", demo:"Demo form",
   fName:"Full name", fPhone:"Mobile / WhatsApp", fEmail:"Email", fCourse:"Course", fLevel:"Your current level", fMsg:"Message (optional)",
-  fPlan:"Payment", fPlanHint:"Choose installments if you'd like to pay in parts. We'll contact you to agree a payment schedule that suits you.",
+  fPlan:"Payment", fPlanHint:"Choose installments to pay the fee in two equal parts. We'll contact you to agree when each one is due.",
   fMsgPh:"Tell us your goal or any question you have", submit:"Send request",
   navPay:"Payment", payTitle:"Payment and transfer receipt",
-  payLead:"Registered with us? Pay the fee in full or in installments, then send a photo of your transfer receipt or a PDF here so we can confirm your payment.",
-  payHowTitle:"How to pay", payS1t:"Choose how to pay", payS1:"The full amount at once, or in installments on a schedule we agree with you.",
+  payLead:"Registered with us? Pay the fee in full or in two installments, then send a photo of your transfer receipt or a PDF here so we can confirm your payment.",
+  payHowTitle:"How to pay", payS1t:"Choose how to pay", payS1:"The full amount at once, or in two equal installments.",
   payS2t:"Transfer the amount", payS2:"To the academy's account. The account details are below.",
   payS3t:"Send the receipt", payS3:"Upload a photo of the receipt or a PDF in the form.",
   payS4t:"We confirm your payment", payS4:"We check the transfer and confirm it with you on WhatsApp.",
   payFormTitle:"Send your payment receipt", payNameHint:"As you entered it when you registered.", payCourse:"Course you're paying for",
-  payPlan:"This payment is", payFull:"The full amount", payFullHint:"One payment that covers the whole fee", payInst:"An installment", payInstHint:"One of the installments we agreed",
+  payPlan:"This payment is", payFull:"The full amount", payFullHint:"One payment that covers the whole fee", payInst:"An installment", payInstHint:"The fee is paid in two installments; this is one of them",
   payInstNo:"Installment number", payAmount:"Amount transferred", payDate:"Transfer date", payFile:"Transfer receipt",
   payFilePick:"Choose a photo of the receipt or a PDF", payFileHint:"Image (JPG or PNG) or PDF, up to 8 MB",
   fCourses:"Courses", fCoursesHint:"You can choose more than one", payCourses:"Courses you're paying for",
@@ -1159,7 +1159,7 @@ const EN = {
 
 /* Strings used by the scripts below */
 const UI = {
-  ar:{ tbd:"يُحدَّد لاحقاً", duration:"المدة", price:"الرسوم", perCourse:"للدورة", instShort:"التقسيط متاح", instLong:"أو ادفعها <b>بالتقسيط</b>، ونتفق معك على جدول الدفعات.", choosePlan:"اختر طريقة الدفع", plans:["دفعة واحدة","بالتقسيط (نتواصل معك لتحديد جدول الأقساط)"], errPlan:"اختر طريقة الدفع.", sumPlan:"طريقة الدفع", okInst:"اخترت التقسيط، وسنتواصل معك لتحديد جدول الأقساط.", fullDiploma:"الدورات الأربع في مسار واحد بالترتيب، مع مشروع في نهاية كل دورة.", diplomaBadge:"الأوفر", insteadOf:"بدلاً من", save:n=>`وفّر ${n}`, enrollDiploma:"سجّل في الدبلومة", diplomaOpt:"الدبلومة الكاملة (الدورات الأربع)", coursesIncluded:"تشمل", start:"موعد البدء", avail:"التوفر", topics:"محاور الدورة", finalProject:"المشروع الختامي",
+  ar:{ tbd:"يُحدَّد لاحقاً", duration:"المدة", price:"الرسوم", perCourse:"للدورة", instShort:"التقسيط على قسطين متاح", instLong:"أو ادفعها <b>على قسطين</b>.", choosePlan:"اختر طريقة الدفع", plans:["دفعة واحدة","على قسطين (نتواصل معك لتحديد موعد كل قسط)"], errPlan:"اختر طريقة الدفع.", sumPlan:"طريقة الدفع", okInst:"اخترت الدفع على قسطين، وسنتواصل معك لتحديد موعد كل قسط.", fullDiploma:"الدورات الأربع في مسار واحد بالترتيب، مع مشروع في نهاية كل دورة.", diplomaBadge:"الأوفر", insteadOf:"بدلاً من", save:n=>`وفّر ${n}`, enrollDiploma:"سجّل في الدبلومة", diplomaOpt:"الدبلومة الكاملة (الدورات الأربع)", coursesIncluded:"تشمل", start:"موعد البدء", avail:"التوفر", topics:"محاور الدورة", finalProject:"المشروع الختامي",
        details:"التفاصيل", enroll:"استفسر وسجّل", enrollLong:"سجّل اهتمامك بالدورة", askWa:"استفسر على واتساب", topicsCount:n=>`${n} محوراً + مشروع`,
        topicsLabel:"أبرز المحاور", close:"إغلاق", example:"مثال توضيحي", fromCourse:"من دورة", chooseCourse:"اختر الدورة", unsure:"لم أحدد بعد، أحتاج استشارة",
        chooseLevel:"اختر مستواك", levels:["لا توجد لدي خبرة سابقة","أعرف الأساسيات","لدي خبرة متوسطة","لدي خبرة متقدمة"],
@@ -1176,7 +1176,7 @@ const UI = {
        errRating:"اختر تقييماً من 1 إلى 5 نجوم.", errRname:"اكتب اسمك (حرفان على الأقل).", errRtext:"اكتب تجربتك في 10 أحرف على الأقل.",
        rvSending:"جارٍ الإرسال…", rvOkTitle:"شكراً لك! وصلنا تقييمك.", rvOkText:"سيظهر على الموقع بعد مراجعته.", rvBadTitle:"تعذّر إرسال التقييم.", rvBadText:"تحقق من اتصالك بالإنترنت وحاول مرة أخرى.", rvClose:"إخفاء النموذج",
        photoAlt:"المدرب محمد صالح موسى", langSwitch:"Switch to English", instructor:"مدرّب برمجة", initial:"م" },
-  en:{ tbd:"To be announced", duration:"Duration", price:"Fee", perCourse:"per course", instShort:"installments available", instLong:"Or pay <b>in installments</b>, on a schedule we agree with you.", choosePlan:"Choose how to pay", plans:["Pay in full","Installments (we'll contact you to set the schedule)"], errPlan:"Choose how you'd like to pay.", sumPlan:"Payment", okInst:"You chose installments, so we'll contact you to set the payment schedule.", fullDiploma:"All four courses in order as one path, with a project at the end of each.", diplomaBadge:"Best value", insteadOf:"instead of", save:n=>`Save ${n}`, enrollDiploma:"Register for the diploma", diplomaOpt:"Full Diploma (all four courses)", coursesIncluded:"Includes", start:"Start date", avail:"Availability", topics:"Course topics", finalProject:"Final project",
+  en:{ tbd:"To be announced", duration:"Duration", price:"Fee", perCourse:"per course", instShort:"2 installments available", instLong:"Or pay <b>in two installments</b>.", choosePlan:"Choose how to pay", plans:["Pay in full","Two installments (we'll contact you to set the dates)"], errPlan:"Choose how you'd like to pay.", sumPlan:"Payment", okInst:"You chose two installments, so we'll contact you to set the dates.", fullDiploma:"All four courses in order as one path, with a project at the end of each.", diplomaBadge:"Best value", insteadOf:"instead of", save:n=>`Save ${n}`, enrollDiploma:"Register for the diploma", diplomaOpt:"Full Diploma (all four courses)", coursesIncluded:"Includes", start:"Start date", avail:"Availability", topics:"Course topics", finalProject:"Final project",
        details:"Details", enroll:"Enquire & register", enrollLong:"Register your interest", askWa:"Ask on WhatsApp", topicsCount:n=>`${n} topics + project`,
        topicsLabel:"Key topics", close:"Close", example:"Illustrative example", fromCourse:"From", chooseCourse:"Choose a course", unsure:"Not sure yet, I'd like advice",
        chooseLevel:"Choose your level", levels:["No prior experience","I know the basics","Intermediate","Advanced"],
@@ -1691,14 +1691,14 @@ $("#pDrop").addEventListener("drop", e => { e.preventDefault(); const f = e.data
 function payPlan(){ const r = payForm.querySelector('input[name="plan"]:checked'); return r ? r.value : ""; }
 function suggestAmount(){
   const a = $("#p-amount"), course = $("#p-course").value, total = pickTotal(pickIds(course));
-  if (a.dataset.touched === "1" || payPlan() !== "full" || $("#p-currency").value !== "USD" || !course) return;
-  a.value = total ? String(total) : "";
+  if (a.dataset.touched === "1" || !payPlan() || $("#p-currency").value !== "USD" || !course) return;
+  const part = payPlan() === "installment" ? Math.round(total / PAYMENT.maxInstallments * 100) / 100 : total;   // each installment = an equal share
+  a.value = part ? String(part) : "";
   if ($("#p-amount").closest(".field").classList.contains("invalid")) payCheck("amount");
 }
 payForm.addEventListener("change", e => {
   if (e.target.name === "plan") {
     $("#p-inst-field").hidden = payPlan() !== "installment";
-    if (payPlan() === "installment" && $("#p-amount").dataset.touched !== "1") $("#p-amount").value = "";
     payCheck("plan"); suggestAmount();
   }
   if (e.target.id === "p-currency") suggestAmount();
