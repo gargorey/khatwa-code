@@ -17,6 +17,10 @@
  *   Project Settings (⚙️) → Script Properties → Add script property
  *     Property: ADMIN_PASSWORD    Value: a long password only you know (12+ characters)
  *   Without it, the dashboard endpoints stay switched off and nothing can be read.
+ *
+ * Ratings & reviews: visitors post a 1–5 star rating and a short review from index.html.
+ * New reviews are saved to the "Reviews" tab as Pending and only appear on the website
+ * after you approve them in admin.html (or set the Status cell to Approved in the sheet).
  */
 const SHEET_NAME = 'Enquiries';
 
@@ -30,6 +34,13 @@ const COL = { status: 10, notes: 11, plan: 12 };
 // Website visits (one row per visitor session, sent by index.html). No IP address or personal data is stored.
 const VISITS_SHEET = 'Visits';
 const VISIT_HEADERS = ['Timestamp', 'Visitor', 'Page', 'Source', 'Language', 'Device'];
+
+// Ratings & reviews (moderated: nothing is shown on the website until it is Approved).
+const REVIEWS_SHEET = 'Reviews';
+const REVIEW_HEADERS = ['Timestamp', 'Name', 'Rating', 'Course', 'Review', 'Language', 'Status'];
+const REVIEW_STATUSES = ['Pending', 'Approved', 'Hidden'];
+const REVIEW_COL = { status: 7 };
+const NOTIFY_REVIEWS = true;   // email the owner when a new review is waiting for approval
 
 const clean = v => String(v == null ? '' : v).slice(0, 2000).replace(/^[=+\-@]/, "'$&"); // stop formula injection
 
@@ -49,6 +60,7 @@ function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json({ result: 'error', error: 'Bad request' }); }
   if (d && d.action) return admin(d);
+  if (d && d.type === 'review') return saveReview(d);
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -74,6 +86,8 @@ function admin(d) {
     if (d.action === 'login') return json({ result: 'success' });
     if (d.action === 'list') return json({ result: 'success', statuses: STATUSES, rows: listRows() });
     if (d.action === 'visits') return json({ result: 'success', visits: visitStats() });
+    if (d.action === 'reviews') return json({ result: 'success', statuses: REVIEW_STATUSES, reviews: listReviews(false) });
+    if (d.action === 'review') return moderateReview(d);
     if (d.action === 'update' || d.action === 'delete') {
       const lock = LockService.getScriptLock();
       lock.waitLock(10000);
@@ -186,8 +200,9 @@ function testNotify() {
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.reviews) return json(publicReviews());
   if (p.visit) logVisit(p);
-  return json({ result: 'success', info: 'Khatwa Code form endpoint is running.', dashboard: 4 });
+  return json({ result: 'success', info: 'Khatwa Code form endpoint is running.', dashboard: 5, reviews: true });
 }
 
 /* ---------- Website visits ---------- */
@@ -269,6 +284,104 @@ function visitStats() {
   }
   out.daily = Object.keys(byDay).map(d => ({ d: d, v: byDay[d].v, u: Object.keys(byDay[d].u).length }));
   return out;
+}
+
+/* ---------- Ratings & reviews ---------- */
+
+function getReviewsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(REVIEWS_SHEET);
+  if (!sheet) sheet = ss.insertSheet(REVIEWS_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, REVIEW_HEADERS.length).setValues([REVIEW_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// Called by index.html with { type: 'review', name, rating, course, text, lang, website }.
+// "website" is a hidden field that people never fill in, so a value there means a bot.
+function saveReview(d) {
+  if (d.website) return json({ result: 'success' });   // pretend it worked, store nothing
+  const name = String(d.name || '').trim().slice(0, 60);
+  const text = String(d.text || '').trim().slice(0, 1000);
+  const rating = Math.round(Number(d.rating));
+  if (name.length < 2 || text.length < 10 || !(rating >= 1 && rating <= 5)) return json({ result: 'error', error: 'invalid' });
+  const cache = CacheService.getScriptCache();
+  const minute = 'rm_' + Math.floor(Date.now() / 60000);   // flood guard: at most 20 new reviews a minute
+  const perMinute = Number(cache.get(minute) || 0);
+  if (perMinute >= 20) return json({ result: 'error', error: 'busy' });
+  cache.put(minute, String(perMinute + 1), 120);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    getReviewsSheet().appendRow([new Date(), clean(name), rating, clean(String(d.course || '').slice(0, 150)), clean(text),
+                                 d.lang === 'en' ? 'en' : 'ar', 'Pending']);
+  } finally {
+    lock.releaseLock();
+  }
+  if (NOTIFY_REVIEWS) notifyReview(name, rating, text);
+  return json({ result: 'success' });
+}
+
+function listReviews(approvedOnly) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(REVIEWS_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, REVIEW_HEADERS.length).getValues();
+  const str = v => String(v == null ? '' : v);
+  return values.map((r, i) => ({
+    row: i + 2,
+    ts: r[0] instanceof Date ? r[0].getTime() : 0,
+    name: str(r[1]), rating: Math.max(0, Math.min(5, Math.round(Number(r[2]) || 0))), course: str(r[3]), text: str(r[4]),
+    lang: str(r[5]), status: REVIEW_STATUSES.indexOf(str(r[6])) >= 0 ? str(r[6]) : 'Pending'
+  })).filter(x => x.ts && x.rating && (!approvedOnly || x.status === 'Approved'))
+     .sort((a, b) => b.ts - a.ts);
+}
+
+// What the website shows: approved reviews only, without row numbers. Cached for 5 minutes; moderation clears the cache.
+function publicReviews() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('reviews_pub');
+  if (hit) { try { return JSON.parse(hit); } catch (err) {} }
+  const all = listReviews(true);
+  const dist = [0, 0, 0, 0, 0];
+  all.forEach(r => dist[r.rating - 1]++);
+  const avg = all.length ? Math.round(all.reduce((a, r) => a + r.rating, 0) / all.length * 10) / 10 : 0;
+  const out = { result: 'success', count: all.length, average: avg, distribution: dist,
+                reviews: all.slice(0, 60).map(r => ({ id: r.ts, name: r.name, rating: r.rating, course: r.course, text: r.text, ts: r.ts })) };
+  try { cache.put('reviews_pub', JSON.stringify(out), 300); } catch (err) {}   // too big for the cache: just skip caching
+  return out;
+}
+
+// Dashboard: { action: 'review', row, ts, status } changes the status, { ..., remove: true } deletes the review.
+function moderateReview(d) {
+  if (!d.remove && REVIEW_STATUSES.indexOf(d.status) < 0) return json({ result: 'error', error: 'Unknown status' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getReviewsSheet();
+    const row = findRow(sheet, d.row, d.ts);
+    if (!row) return json({ result: 'error', error: 'not_found' });
+    if (d.remove) sheet.deleteRow(row);
+    else sheet.getRange(row, REVIEW_COL.status).setValue(d.status);
+    CacheService.getScriptCache().remove('reviews_pub');
+    return json({ result: 'success' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function notifyReview(name, rating, text) {
+  try {
+    const to = NOTIFY_EMAIL || Session.getEffectiveUser().getEmail();
+    if (!to) return;
+    const stars = '★★★★★'.slice(0, rating) + '☆☆☆☆☆'.slice(0, 5 - rating);
+    const body = 'تقييم جديد بانتظار موافقتك | New review waiting for approval\n\n' +
+                 name + '  ' + stars + '\n\n' + text + '\n\nApprove or hide it in the dashboard: https://khatwacode.com/admin.html';
+    MailApp.sendEmail(to, 'تقييم جديد ' + stars + ' – ' + name, body, { name: 'Khatwa Code' });
+  } catch (err) {
+    console.error('Review email failed: ' + err);   // the review is still saved
+  }
 }
 
 function json(obj) {

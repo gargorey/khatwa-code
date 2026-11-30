@@ -154,6 +154,30 @@ main.wrap{padding-top:24px;padding-bottom:60px}
 .split i{display:block;height:100%}
 .split-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
 .vis-empty{font-size:14px;color:var(--muted);padding:6px 0}
+/* reviews */
+.rvp{margin-bottom:12px}
+.rvp-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px}
+.rvp-head h2{margin:0}
+.rvp-head .note{font-size:13px;color:var(--muted)}
+.rvp-head .note b{color:var(--fg);font-size:15px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:auto}
+.tabs button{border:1px solid var(--line-strong);background:transparent;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
+.tabs button[aria-pressed="true"]{color:var(--cyan);border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 12%,transparent);font-weight:600}
+.tabs .n{font-variant-numeric:tabular-nums;opacity:.8}
+.rv-list{display:grid;gap:10px}
+.rv-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid transparent}
+.rv-item.pending{border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.rv-item .who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;min-width:0}
+.rv-item .who b{font-size:15px}
+.rv-item .who .sub{color:var(--dim);font-size:13px}
+.rv-item .txt{grid-column:1/-1;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.rv-item .who{grid-column:1;grid-row:1}
+.rv-item .acts{display:flex;gap:6px;align-items:flex-start;grid-column:2;grid-row:1}
+.rv-item .acts .btn{height:32px;padding:0 10px;font-size:13px}
+.rv-item .acts .btn.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.stars-t{color:#fbbf24;letter-spacing:1px;font-size:14px;white-space:nowrap}
+.stars-t i{font-style:normal;color:var(--line-strong)}
+@media (max-width:640px){.rv-item{grid-template-columns:1fr}.rv-item .txt{grid-row:2}.rv-item .acts{grid-row:3;grid-column:1;flex-wrap:wrap}.tabs{margin-inline-start:0;width:100%}}
 .spark-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:6px}
 
 /* toolbar */
@@ -264,6 +288,10 @@ dd.mono{font-family:var(--mono);font-size:13px}
     <section class="panel vis" id="visitors" aria-labelledby="visTitle">
       <div class="vis-head"><h2 id="visTitle">Website visitors</h2><span class="note" id="visNote"></span></div>
       <div id="visBody"><div class="vis-empty">Loading…</div></div>
+    </section>
+    <section class="panel rvp" id="reviewsPanel" aria-labelledby="rvpTitle">
+      <div class="rvp-head"><h2 id="rvpTitle">Ratings &amp; reviews</h2><span class="note" id="rvpNote"></span><div class="tabs" id="rvpTabs" role="group" aria-label="Show reviews"></div></div>
+      <div id="rvpBody"><div class="vis-empty">Loading…</div></div>
     </section>
     <div class="panels">
       <div class="panel"><h2>By course</h2><div class="bars" id="byCourse"></div></div>
@@ -444,11 +472,11 @@ $("#loginForm").onsubmit = async e => {
 };
 $("#logoutBtn").onclick = () => { store.del("cpa-admin-pw"); password = ""; rows = []; closeDrawer(); if (DEMO) location.search = ""; else showLogin(); };
 
-function showApp(){ if (!DEMO && scriptVersion && scriptVersion < 3) setTimeout(() => toast("Your Apps Script is one version behind, so the new Payment (installments) choice isn't being saved. Paste the new google-apps-script.gs and deploy a New version.", true, 15000), 400); $("#login").hidden = true; $("#app").hidden = false; checkSiteEndpoint(); $("#demoBadge").hidden = !DEMO; $("#logoutBtn").lastElementChild.textContent = DEMO ? "Exit preview" : "Sign out"; render(); if (!DEMO) { try { if (localStorage.getItem(NO_TRACK) === null) localStorage.setItem(NO_TRACK, "1"); } catch {} } loadVisits(); }
+function showApp(){ if (!DEMO && scriptVersion && scriptVersion < 3) setTimeout(() => toast("Your Apps Script is one version behind, so the new Payment (installments) choice isn't being saved. Paste the new google-apps-script.gs and deploy a New version.", true, 15000), 400); $("#login").hidden = true; $("#app").hidden = false; checkSiteEndpoint(); $("#demoBadge").hidden = !DEMO; $("#logoutBtn").lastElementChild.textContent = DEMO ? "Exit preview" : "Sign out"; render(); if (!DEMO) { try { if (localStorage.getItem(NO_TRACK) === null) localStorage.setItem(NO_TRACK, "1"); } catch {} } loadVisits(); loadReviews(); }
 
 async function refresh(quiet){
   const b = $("#refreshBtn"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
-  try { loaded(await api("list")); render(); loadVisits(); if (!quiet) toast("Up to date"); }
+  try { loaded(await api("list")); render(); loadVisits(); loadReviews(); if (!quiet) toast("Up to date"); }
   catch (err) { if (["wrong_password","locked","not_configured","old_script"].includes(err.code)) { store.del("cpa-admin-pw"); showLogin(err.message); } else toast(err.message, true); }
   finally { b.disabled = false; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>'; }
 }
@@ -500,6 +528,55 @@ function renderVisits(){
         <div><h3>Visitors who registered (30 days)</h3><div class="vt"><div class="v">${conv ? conv.toFixed(conv < 10 ? 1 : 0) + "%" : "—"}</div><div class="s">${n(regs30)} registrations from ${n(V.d30.u)} visitors</div></div></div>
       </div>
     </div>`;
+}
+
+/* ---------- Ratings & reviews (moderation) ---------- */
+let reviews = null, reviewsErr = "", rvTab = "";
+const RV_COLOR = { "Pending":"var(--warn)", "Approved":"var(--ok)", "Hidden":"var(--gray)" };
+async function loadReviews(){
+  if (!DEMO && scriptVersion < 5) { reviews = null; reviewsErr = "old"; renderReviews(); return; }
+  try { reviews = (await api("reviews")).reviews || []; reviewsErr = ""; }
+  catch (err) { reviews = null; reviewsErr = err.message; }
+  renderReviews();
+}
+const starsText = n => `<span class="stars-t" aria-label="${n} out of 5 stars">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`;
+function renderReviews(){
+  const body = $("#rvpBody"), note = $("#rvpNote"), tabs = $("#rvpTabs");
+  if (reviewsErr === "old") { note.textContent = ""; tabs.innerHTML = ""; body.innerHTML = `<div class="vis-empty">Reviews start working once the new <b>google-apps-script.gs</b> is deployed (Deploy → Manage deployments → ✏️ Edit → New version). Until then the reviews section stays hidden on the website.</div>`; return; }
+  if (reviewsErr) { body.innerHTML = `<div class="vis-empty">Couldn't load reviews: ${esc(reviewsErr)}</div>`; return; }
+  if (!reviews) { body.innerHTML = `<div class="vis-empty">Loading…</div>`; return; }
+  const by = s => reviews.filter(r => r.status === s);
+  const approved = by("Approved"), pending = by("Pending");
+  const avg = approved.length ? approved.reduce((a, r) => a + r.rating, 0) / approved.length : 0;
+  note.innerHTML = approved.length ? `<b>${avg.toFixed(1)}</b> ★ average from ${approved.length} published review${approved.length === 1 ? "" : "s"} (what the website shows)` : "No published reviews yet. The website shows only reviews you approve.";
+  if (rvTab === "" ) rvTab = pending.length ? "Pending" : "All";
+  const tabList = [["Pending", pending.length], ["Approved", approved.length], ["Hidden", by("Hidden").length], ["All", reviews.length]];
+  tabs.innerHTML = tabList.map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${rvTab === k}">${k} <span class="n">${n}</span></button>`).join("");
+  tabs.querySelectorAll("button").forEach(b => b.onclick = () => { rvTab = b.dataset.t; renderReviews(); });
+  const list = rvTab === "All" ? reviews : by(rvTab);
+  if (!list.length) {
+    body.innerHTML = `<div class="vis-empty">${!reviews.length ? "No reviews yet. When someone sends a review from the website it waits here for your approval, and you also get an email." : rvTab === "Pending" ? "Nothing waiting for approval." : "No reviews here."}</div>`;
+    return;
+  }
+  body.innerHTML = `<div class="rv-list">${list.map(r => `<div class="rv-item${r.status === "Pending" ? " pending" : ""}" data-ts="${r.ts}">
+      <div class="who">${starsText(r.rating)}<b dir="auto">${esc(r.name || "—")}</b>${r.course ? `<span class="sub">${esc(courseLabel(r.course))}</span>` : ""}<span class="sub" title="${esc(fmtDate(r.ts))}">${esc(ago(r.ts))}</span><span class="pill" style="--c:${RV_COLOR[r.status] || "var(--gray)"}">${esc(r.status)}</span></div>
+      <div class="acts">${r.status !== "Approved" ? `<button class="btn ok" data-a="Approved">Approve</button>` : ""}${r.status !== "Hidden" ? `<button class="btn" data-a="Hidden">Hide</button>` : ""}<button class="btn danger" data-a="del">Delete</button></div>
+      <p class="txt" dir="auto">${esc(r.text)}</p></div>`).join("")}</div>`;
+  body.querySelectorAll(".rv-item").forEach(el => {
+    const r = reviews.find(x => String(x.ts) === el.dataset.ts);
+    el.querySelectorAll("[data-a]").forEach(b => b.onclick = () => moderate(r, b.dataset.a, b));
+  });
+}
+async function moderate(r, a, btn){
+  if (!r) return;
+  if (a === "del" && !btn.classList.contains("armed")) { btn.classList.add("armed"); btn.textContent = "Delete permanently?"; setTimeout(() => { if (btn.isConnected) { btn.classList.remove("armed"); btn.textContent = "Delete"; } }, 4000); return; }
+  btn.disabled = true;
+  try {
+    await api("review", a === "del" ? { row:r.row, ts:r.ts, remove:true } : { row:r.row, ts:r.ts, status:a });
+    if (a === "del") { reviews = reviews.filter(x => x !== r); reviews.forEach(x => { if (x.row > r.row) x.row--; }); toast("Review deleted"); }
+    else { r.status = a; toast(a === "Approved" ? "Approved: it shows on the website within a few minutes" : "Hidden from the website"); }
+    renderReviews();
+  } catch (err) { btn.disabled = false; toast(err.message, true); if (err.code === "not_found") loadReviews(); }
 }
 
 function loaded(out){ rows = out.rows || []; if (out.statuses) statuses = out.statuses; lastSync = Date.now(); }
@@ -705,7 +782,7 @@ $("#settingsForm").onsubmit = async e => {
   try {
     const out = await api("list");
     if (url !== DEFAULT_ENDPOINT) store.set("cpa-admin-endpoint", url, true); else store.del("cpa-admin-endpoint");
-    loaded(out); render(); checkSiteEndpoint(); loadVisits();
+    loaded(out); render(); checkSiteEndpoint(); loadVisits(); loadReviews();
     $("#settingsDlg").close();
     toast(scriptVersion && scriptVersion < 3 ? "Saved, but this script is one version behind: deploy the new google-apps-script.gs" : "Saved. The dashboard now reads from this link.", scriptVersion && scriptVersion < 3, 6000);
   } catch (err) {
@@ -715,7 +792,7 @@ $("#settingsForm").onsubmit = async e => {
 };
 
 /* ---------- Sample data (?demo) – nothing is sent anywhere ---------- */
-let demoRows;
+let demoRows, demoReviews;
 function demoApi(action, d){
   if (!demoRows) {
     const C = ["الدبلومة الكاملة (الدورات الأربع) | Full Diploma (all four courses)", "أساسيات البرمجة | Programming Fundamentals", "البرمجة كائنية التوجه | Object-Oriented Programming (OOP)", "تطوير تطبيقات Flutter: المستوى المبتدئ | Flutter Development – Beginner", "تطوير تطبيقات Flutter: المستوى المتقدم | Flutter Development – Advanced", "لست متأكداً"];
@@ -735,6 +812,21 @@ function demoApi(action, d){
       const sum = (a, k) => a.reduce((x, y) => x + y[k], 0), last = (k, m) => ({ v: sum(daily.slice(-m), "v"), u: Math.round(sum(daily.slice(-m), "u") * (m > 1 ? 0.8 : 1)) });
       return ok({ result:"success", visits: { today: last(0, 1), d7: last(0, 7), d30: last(0, 30), all: { v: 1980, u: 1240 }, first: daily[0].d, daily,
         sources: [["direct", 420], ["instagram.com", 260], ["google.com", 120], ["facebook.com", 70], ["t.co", 30], ["linkedin.com", 22]], devices: { mobile: 690, desktop: 232 }, langs: { ar: 780, en: 142 } } });
+    }
+    if (action === "reviews") {
+      if (!demoReviews) {
+        const T = ["The weekly code review made the difference. I finally finished a real app.", "شرح واضح ومتابعة ممتازة من المدرب، أنصح بها كل مبتدئ.", "Good course, but I wish the live sessions were at a later time.", "أفضل استثمار في تعلّم البرمجة، المشروع النهائي صار في ملف أعمالي.", "Very practical, lots of exercises.", "click here for cheap followers!!!"];
+        const N = ["Sample Student A", "طالب تجريبي ب", "Sample Student C", "طالبة تجريبية د", "Sample Student E", "spam bot"];
+        const S = ["Pending", "Approved", "Approved", "Pending", "Approved", "Hidden"], R = [5, 5, 4, 5, 4, 1];
+        demoReviews = N.map((n, i) => ({ row: i + 2, ts: Date.now() - (i * 2.3 + 0.2) * 864e5, name: n, rating: R[i], course: i % 2 ? "أساسيات البرمجة | Programming Fundamentals" : (i === 2 ? "" : "تطوير تطبيقات Flutter: المستوى المبتدئ | Flutter Development – Beginner"), text: T[i], lang: i % 2 ? "ar" : "en", status: S[i] }));
+      }
+      return ok({ result:"success", reviews: demoReviews.map(r => ({...r})), statuses: Object.keys(RV_COLOR) });
+    }
+    if (action === "review") {
+      const rv = demoReviews && demoReviews.find(x => x.ts === d.ts);
+      if (!rv) return fail(Object.assign(new Error(ERR.not_found), { code:"not_found" }));
+      if (d.remove) demoReviews = demoReviews.filter(x => x !== rv); else rv.status = d.status;
+      return ok({ result:"success" });
     }
     const r = demoRows.find(x => x.ts === d.ts);
     if (!r) return fail(Object.assign(new Error(ERR.not_found), { code:"not_found" }));
