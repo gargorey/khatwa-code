@@ -191,6 +191,24 @@ main.wrap{padding-top:24px;padding-bottom:60px}
 .py-item.confirmed{border-color:transparent}
 .py-item.rejected{opacity:.75}
 .tag-full{display:inline-block;white-space:nowrap;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;color:var(--cyan);border:1px solid color-mix(in srgb,var(--cyan) 45%,transparent)}
+dialog.payd{width:min(620px,calc(100% - 24px));max-height:92vh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+dialog.payd::backdrop{background:var(--scrim)}
+dialog.payd form{padding:20px 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+dialog.payd h2{grid-column:1/-1;margin:0;font-size:18px}
+dialog.payd .full{grid-column:1/-1}
+dialog.payd .f{display:grid;gap:6px;min-width:0}
+dialog.payd .f .input{width:100%}
+dialog.payd .opts{display:flex;flex-wrap:wrap;gap:6px}
+dialog.payd .opts label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
+dialog.payd .opts label:has(input:checked){color:var(--cyan);border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 12%,transparent);font-weight:600}
+dialog.payd .opts input{accent-color:var(--cyan);margin:0}
+dialog.payd .amt{display:grid;grid-template-columns:1fr 96px;gap:6px}
+dialog.payd .tot{font-size:13px;color:var(--muted)}
+dialog.payd .tot b{color:var(--fg)}
+dialog.payd .row-btns{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+dialog.payd .msg{grid-column:1/-1;margin:0}
+dialog.payd .hint{font-size:12.5px;color:var(--dim)}
+@media (max-width:560px){dialog.payd form{grid-template-columns:1fr}}
 dialog.rcpt{width:min(860px,calc(100% - 24px));height:min(88vh,1000px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow);overflow:hidden}
 dialog.rcpt[open]{display:flex;flex-direction:column}
 dialog.rcpt::backdrop{background:var(--scrim)}
@@ -308,7 +326,7 @@ dd.mono{font-family:var(--mono);font-size:13px}
     <div class="warn-bar" id="siteWarn" hidden></div>
     <div class="stats" id="stats"></div>
     <section class="panel rvp pyp" id="paymentsPanel" aria-labelledby="pypTitle">
-      <div class="rvp-head"><h2 id="pypTitle">Payments</h2><span class="note" id="pypNote"></span><div class="tabs" id="pypTabs" role="group" aria-label="Show payments"></div></div>
+      <div class="rvp-head"><h2 id="pypTitle">Payments</h2><span class="note" id="pypNote"></span><div class="tabs" id="pypTabs" role="group" aria-label="Show payments"></div><button class="btn primary" type="button" id="addPayBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Record payment</button></div>
       <div id="pypBody"><div class="vis-empty">Loading…</div></div>
     </section>
     <section class="panel vis" id="visitors" aria-labelledby="visTitle">
@@ -382,6 +400,24 @@ dd.mono{font-family:var(--mono);font-size:13px}
   </form>
 </dialog>
 
+<dialog class="payd" id="payDlg" aria-labelledby="payDlgTitle">
+  <form id="payForm" novalidate>
+    <h2 id="payDlgTitle">Record a payment</h2>
+    <div class="f"><label class="lbl" for="pName">Student name *</label><input class="input" id="pName" list="pStudents" dir="auto" autocomplete="off" required><datalist id="pStudents"></datalist></div>
+    <div class="f"><label class="lbl" for="pPhone">Phone / WhatsApp</label><input class="input" id="pPhone" dir="ltr" inputmode="tel" autocomplete="off" placeholder="+966 5x xxx xxxx"></div>
+    <div class="f full"><span class="lbl">Courses *</span><div class="opts" id="pCourses"></div><div class="tot" id="pTotal"></div></div>
+    <div class="f"><span class="lbl">Payment *</span><div class="opts"><label><input type="radio" name="pPlan" value="full" checked> Paid in full</label><label><input type="radio" name="pPlan" value="installment"> Installment</label></div></div>
+    <div class="f" id="pInstWrap" hidden><span class="lbl">Which installment *</span><div class="opts" id="pInst"></div></div>
+    <div class="f"><label class="lbl" for="pAmount">Amount *</label><div class="amt"><input class="input" id="pAmount" inputmode="decimal" dir="ltr" autocomplete="off" required><select class="input" id="pCur" aria-label="Currency"><option>USD</option><option>SDG</option><option>SAR</option></select></div></div>
+    <div class="f"><label class="lbl" for="pDate">Payment date *</label><input class="input" id="pDate" type="date" required></div>
+    <div class="f"><span class="lbl">Status</span><div class="opts"><label><input type="radio" name="pStatus" value="Confirmed" checked> Confirmed</label><label><input type="radio" name="pStatus" value="Pending"> Pending check</label></div></div>
+    <div class="f full"><label class="lbl" for="pFile">Transfer receipt (optional)</label><input class="input" id="pFile" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.pdf,.heic"><span class="hint">Photo or PDF, up to 8 MB. Large photos are shrunk before upload. Leave empty for a cash payment.</span></div>
+    <div class="f full"><label class="lbl" for="pNotes">Notes</label><textarea class="input" id="pNotes" dir="auto" rows="2" placeholder="e.g. Transferred from the father's account"></textarea></div>
+    <div class="msg bad" id="payMsg" hidden></div>
+    <div class="row-btns"><button class="btn" type="button" id="payCancel">Cancel</button><button class="btn primary" type="submit" id="paySave">Save payment</button></div>
+  </form>
+</dialog>
+
 <dialog class="rcpt" id="rcptDlg" aria-labelledby="rcptTitle">
   <header>
     <h2 id="rcptTitle" dir="auto">Receipt</h2>
@@ -449,6 +485,9 @@ let endpoint = store.get("cpa-admin-endpoint") || DEFAULT_ENDPOINT;
 let password = store.get("cpa-admin-pw") || "";
 const ERR = {
   no_file: "The receipt file is no longer in Google Drive.",
+  too_big: "The receipt is larger than 8 MB. Use a smaller photo or a screenshot.",
+  bad_file: "The receipt must be a JPG, PNG, WebP, HEIC image or a PDF.",
+  invalid: "Some payment details are missing or not valid.",
   wrong_password: "That password is not right.",
   locked: "Too many wrong passwords. The dashboard is locked for 15 minutes.",
   not_configured: "The admin password isn't set up yet. In Apps Script, add the ADMIN_PASSWORD script property (12+ characters) and deploy a new version.",
@@ -656,17 +695,17 @@ function renderPayments(){
   tabs.querySelectorAll("button").forEach(b => b.onclick = () => { pyTab = b.dataset.t; renderPayments(); });
   const list = pyTab === "All" ? payments : by(pyTab);
   if (!list.length) {
-    body.innerHTML = `<div class="vis-empty">${!payments.length ? "No receipts yet. Students send them from the Payment section of the website (khatwacode.com/#pay); you get an email for each one." : pyTab === "Pending" ? "No receipts waiting to be checked." : "Nothing here."}</div>`;
+    body.innerHTML = `<div class="vis-empty">${!payments.length ? "No payments recorded yet. Use Record payment to add one, with the transfer receipt if you have it." : pyTab === "Pending" ? "No receipts waiting to be checked." : "Nothing here."}</div>`;
     return;
   }
   body.innerHTML = `<div class="rv-list">${list.map(p => {
     const price = priceOf(p.course), paid = paidFor(p.phone, p.course);
     const bal = price && paid && (paid.usd || p.currency === "USD") ? (() => { const left = Math.max(0, price - paid.usd);
       return `<div class="bal"><span class="meter"><i style="width:${Math.min(100, paid.usd / price * 100)}%"></i></span><span>Confirmed for this course: <b>${money(paid.usd, "USD")}</b> of ${money(price, "USD")}${left ? ` · ${money(left, "USD")} left` : " · fully paid"}${paid.other.length ? ` (+ ${paid.other.map(o => money(o.amount, o.currency)).join(", ")})` : ""}</span></div>`; })() : "";
-    const notes = [p.note && `<span class="k">Student's note</span>${esc(p.note)}`, p.adminNotes && `<span class="k">Your notes</span>${esc(p.adminNotes)}`].filter(Boolean).join("<br>");
+    const notes = [p.note && `<span class="k">Note</span>${esc(p.note)}`, p.adminNotes && `<span class="k">Your notes</span>${esc(p.adminNotes)}`].filter(Boolean).join("<br>");
     return `<div class="rv-item py-item ${p.status.toLowerCase()}" data-ts="${p.ts}">
-      <div class="who"><span class="amt">${esc(money(p.amount, p.currency))}</span><b dir="auto">${esc(p.name || "—")}</b>${payKind(p)}<span class="sub">${esc(courseLabel(p.course))}</span><span class="sub" title="Received ${esc(fmtDate(p.ts))}">Transferred ${esc(p.date ? new Date(p.date + "T00:00:00").toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"}) : "—")} · sent ${esc(ago(p.ts))}</span><span class="pill" style="--c:${PY_COLOR[p.status] || "var(--gray)"}">${esc(p.status)}</span></div>
-      <div class="acts"><button class="btn" data-a="view">View receipt</button>${p.status !== "Confirmed" ? `<button class="btn ok" data-a="Confirmed">Confirm</button>` : ""}${p.status !== "Rejected" ? `<button class="btn" data-a="Rejected">Reject</button>` : ""}${digits(p.phone) ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${digits(p.phone)}?text=${encodeURIComponent(payWaText(p))}">WhatsApp</a>` : ""}<button class="btn" data-a="notes">Notes</button><button class="btn danger" data-a="del">Delete</button></div>
+      <div class="who"><span class="amt">${esc(money(p.amount, p.currency))}</span><b dir="auto">${esc(p.name || "—")}</b>${payKind(p)}<span class="sub">${esc(courseLabel(p.course))}</span><span class="sub" title="Received ${esc(fmtDate(p.ts))}">Transferred ${esc(p.date ? new Date(p.date + "T00:00:00").toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"}) : "—")} · added ${esc(ago(p.ts))}</span><span class="pill" style="--c:${PY_COLOR[p.status] || "var(--gray)"}">${esc(p.status)}</span></div>
+      <div class="acts">${p.hasFile ? `<button class="btn" data-a="view">View receipt</button>` : ""}${p.status !== "Confirmed" ? `<button class="btn ok" data-a="Confirmed">Confirm</button>` : ""}${p.status !== "Rejected" ? `<button class="btn" data-a="Rejected">Reject</button>` : ""}${digits(p.phone) ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${digits(p.phone)}?text=${encodeURIComponent(payWaText(p))}">WhatsApp</a>` : ""}<button class="btn" data-a="notes">Notes</button><button class="btn danger" data-a="del">Delete</button></div>
       ${bal}${notes ? `<p class="txt" dir="auto">${notes}</p>` : ""}
       ${pyNotesOpen === String(p.ts) ? `<div class="nedit"><textarea class="input" dir="auto" placeholder="Private notes, e.g. checked with the bank on 1 Dec">${esc(p.adminNotes)}</textarea><div><button class="btn primary" data-a="saveNotes">Save notes</button><button class="btn" data-a="notes">Cancel</button></div></div>` : ""}</div>`; }).join("")}</div>`;
   body.querySelectorAll(".py-item").forEach(el => {
@@ -702,6 +741,110 @@ async function payAction(p, a, btn, el){
     renderPayments(); if (current) openDrawer(current, true);
   } catch (err) { btn.disabled = false; toast(err.message, true); if (err.code === "not_found") loadPayments(); }
 }
+/* Record a payment (admin only). Course labels match the website: "Arabic A + Arabic B | English A + English B". */
+const COURSE_LIST = [
+  { id:"fundamentals", ar:"أساسيات البرمجة", en:"Programming Fundamentals" },
+  { id:"oop", ar:"البرمجة كائنية التوجه", en:"Object-Oriented Programming (OOP)" },
+  { id:"flutter-beginner", ar:"تطوير تطبيقات Flutter: المستوى المبتدئ", en:"Flutter Development – Beginner" },
+  { id:"flutter-advanced", ar:"تطوير تطبيقات Flutter: المستوى المتقدم", en:"Flutter Development – Advanced" }
+];
+const DIPLOMA_LABEL = "الدبلومة الكاملة (الدورات الأربع) | Full Diploma (all four courses)";
+const RECEIPT_MAX = 8 * 1024 * 1024;
+let payPrefill = false;
+const pickedCourses = () => [...$("#pCourses").querySelectorAll("input:checked")].map(x => x.value);
+function courseIdsOf(label){
+  if (isDiploma(label)) return ["diploma"];
+  const en = String(label || "").split(" | ")[1] || "";
+  return COURSE_LIST.filter(c => en.split(" + ").includes(c.en)).map(c => c.id);
+}
+function labelOfIds(ids){
+  const cs = COURSE_LIST.filter(c => ids.includes(c.id));
+  if (ids.includes("diploma") || cs.length === COURSE_LIST.length) return DIPLOMA_LABEL;
+  return cs.length ? cs.map(c => c.ar).join(" + ") + " | " + cs.map(c => c.en).join(" + ") : "";
+}
+function payTotal(){
+  const label = labelOfIds(pickedCourses()), price = priceOf(label);
+  const inst = document.querySelector('input[name="pPlan"]:checked').value === "installment";
+  $("#pTotal").innerHTML = price ? `Total <b>$${price}</b>${inst ? ` · each installment <b>$${Math.round(price / INSTALLMENTS * 100) / 100}</b>` : ""}` : "Choose one or more courses.";
+  const a = $("#pAmount");
+  if (a.dataset.touched !== "1" && $("#pCur").value === "USD") a.value = price ? String(inst ? Math.round(price / INSTALLMENTS * 100) / 100 : price) : "";
+}
+function openPayForm(r){
+  if (!DEMO && scriptVersion < 7) return toast("Recording payments needs the new google-apps-script.gs: paste it, run setupPayments once, then Deploy → Manage deployments → ✏️ Edit → New version.", true, 9000);
+  const f = $("#payForm"); f.reset(); $("#payMsg").hidden = true; $("#pAmount").dataset.touched = "";
+  $("#pCourses").innerHTML = `<label><input type="checkbox" value="diploma"> Full Diploma ($${PRICE.diploma})</label>` + COURSE_LIST.map(c => `<label><input type="checkbox" value="${c.id}"> ${esc(c.en)} ($${PRICE.course})</label>`).join("");
+  $("#pInst").innerHTML = Array.from({length: INSTALLMENTS}, (_, i) => `<label><input type="radio" name="pInstNo" value="${i + 1}"${i ? "" : " checked"}> ${i + 1} of ${INSTALLMENTS}</label>`).join("");
+  const names = {}; rows.forEach(x => { if (x.name && !names[x.name]) names[x.name] = x; });
+  $("#pStudents").innerHTML = Object.keys(names).map(n => `<option value="${esc(n)}">`).join("");
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $("#pDate").value = d.toISOString().slice(0, 10); $("#pDate").max = $("#pDate").value;
+  if (r) fillFromStudent(r);
+  $("#pInstWrap").hidden = document.querySelector('input[name="pPlan"]:checked').value !== "installment";
+  payTotal();
+  $("#payDlg").showModal(); (r ? $("#pAmount") : $("#pName")).focus();
+}
+function fillFromStudent(r){
+  $("#pName").value = r.name || ""; $("#pPhone").value = r.phone || "";
+  const ids = courseIdsOf(r.course);
+  $("#pCourses").querySelectorAll("input").forEach(x => x.checked = ids.includes(x.value));
+  if (isInstallments(r)) {
+    document.querySelector('input[name="pPlan"][value="installment"]').checked = true;
+    const done = payments ? payments.filter(p => phoneKey(p.phone) === phoneKey(r.phone) && p.plan === "installment" && p.status !== "Rejected").length : 0;
+    const next = document.querySelector(`input[name="pInstNo"][value="${Math.min(INSTALLMENTS, done + 1)}"]`); if (next) next.checked = true;
+  }
+}
+$("#pName").addEventListener("change", () => { const r = rows.find(x => x.name === $("#pName").value); if (r && !$("#pPhone").value) { fillFromStudent(r); $("#pInstWrap").hidden = document.querySelector('input[name="pPlan"]:checked').value !== "installment"; payTotal(); } });
+$("#pCourses").addEventListener("change", e => {
+  const box = $("#pCourses"), v = e.target.value;
+  if (e.target.checked) box.querySelectorAll("input").forEach(x => { if (v === "diploma" ? x.value !== "diploma" : x.value === "diploma") x.checked = false; });
+  payTotal();
+});
+document.querySelectorAll('input[name="pPlan"]').forEach(x => x.onchange = () => { $("#pInstWrap").hidden = x.value !== "installment" || !x.checked; payTotal(); });
+$("#pCur").onchange = payTotal;
+$("#pAmount").oninput = e => e.target.dataset.touched = e.target.value ? "1" : "";
+$("#payCancel").onclick = () => $("#payDlg").close();
+function readB64(blob){ return new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = fail; r.readAsDataURL(blob); }); }
+async function shrinkImage(file){
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1.2 * 1048576) return file;
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url; });
+    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const out = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
+    return out && out.size < file.size ? out : file;
+  } catch { return file; }
+}
+$("#payForm").onsubmit = async e => {
+  e.preventDefault();
+  const msg = t => { $("#payMsg").textContent = t; $("#payMsg").hidden = !t; };
+  const name = $("#pName").value.trim(), phone = $("#pPhone").value.trim(), course = labelOfIds(pickedCourses());
+  const plan = document.querySelector('input[name="pPlan"]:checked').value, inst = plan === "installment" ? +document.querySelector('input[name="pInstNo"]:checked').value : 0;
+  const amount = Number($("#pAmount").value.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[٫,]/g, ".").replace(/[^\d.]/g, ""));
+  if (name.length < 2) return msg("Enter the student's name."), $("#pName").focus();
+  if (phone && !/^\+?[0-9\s-]{6,20}$/.test(phone)) return msg("The phone number doesn't look right."), $("#pPhone").focus();
+  if (!course) return msg("Choose at least one course.");
+  if (!(amount > 0)) return msg("Enter the amount paid."), $("#pAmount").focus();
+  if (!$("#pDate").value) return msg("Choose the payment date."), $("#pDate").focus();
+  const btn = $("#paySave"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Saving';
+  try {
+    const body = { name, phone, course, plan, installment: inst, amount, currency: $("#pCur").value, date: $("#pDate").value,
+      status: document.querySelector('input[name="pStatus"]:checked').value, note: $("#pNotes").value.trim() };
+    const f = $("#pFile").files[0];
+    if (f) {
+      const blob = await shrinkImage(f);
+      if (blob.size > RECEIPT_MAX) throw new Error(ERR.too_big);
+      body.file = { name: f.name.slice(0, 120), type: blob.type || f.type, data: await readB64(blob) };
+    }
+    await api("addPayment", body);
+    $("#payDlg").close(); toast("Payment saved"); pyTab = body.status === "Pending" ? "Pending" : "All";
+    await loadPayments();
+  } catch (err) { msg(err.message); }
+  finally { btn.disabled = false; btn.textContent = "Save payment"; }
+};
+$("#addPayBtn").onclick = () => openPayForm(null);
+
 let rcptUrl = "";
 async function showReceipt(p, btn){
   const dlg = $("#rcptDlg"), view = $("#rcptView");
@@ -823,7 +966,8 @@ function openDrawer(r, refreshOnly){
   $("#dActions").innerHTML =
     (ph ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${hi}">WhatsApp</a><a class="btn" href="tel:+${ph}">Call</a>` : "") +
     (r.email ? `<a class="btn" href="mailto:${esc(r.email)}?subject=${encodeURIComponent("Khatwa Code")}">Email</a>` : "") +
-    `<button class="btn" id="copyBtn">Copy details</button>`;
+    `<button class="btn" id="copyBtn">Copy details</button><button class="btn" id="drawerPay">Record payment</button>`;
+  $("#drawerPay").onclick = () => openPayForm(r);
   $("#copyBtn").onclick = () => { navigator.clipboard?.writeText(summary(r)).then(() => toast("Copied"), () => toast("Couldn't copy", true)); };
   const items = [
     ["Phone", r.phone, "mono"], ["Email", r.email], ["Course", courseLabel(r.course)], ["Price", priceOf(r.course) ? "$" + priceOf(r.course) : ""], ["Payment", isInstallments(r) ? "Installments: contact the student to set the schedule" : planLabel(r)],
@@ -843,7 +987,7 @@ function openDrawer(r, refreshOnly){
 function paidText(r){
   const paid = paidFor(r.phone); if (!paid) return "";
   const all = payments.filter(p => phoneKey(p.phone) === phoneKey(r.phone)), waiting = all.filter(p => p.status === "Pending").length;
-  if (!all.length) return "No receipts yet";
+  if (!all.length) return "No payments recorded";
   const price = priceOf(r.course), same = paidFor(r.phone, r.course), parts = [paid.usd ? money(paid.usd, "USD") : "", ...paid.other.map(o => money(o.amount, o.currency))].filter(Boolean);
   const vs = price && same.usd && same.usd === paid.usd && !paid.other.length ? (same.usd >= price ? " (fully paid)" : ` of $${price}, $${price - same.usd} left`) : "";   // only when every confirmed payment was for this course
   return (parts.length ? parts.join(" + ") + " confirmed" + vs : "Nothing confirmed yet") +
@@ -1001,6 +1145,13 @@ function demoApi(action, d){
       const p = demoPayments && demoPayments.find(x => x.ts === d.ts);
       if (!p) return fail(Object.assign(new Error(ERR.not_found), { code:"not_found" }));
       if (d.remove) demoPayments = demoPayments.filter(x => x !== p); else { if (d.status != null) p.status = d.status; if (d.notes != null) p.adminNotes = d.notes; }
+      return ok({ result:"success" });
+    }
+    if (action === "addPayment") {
+      demoPayments = demoPayments || [];
+      demoPayments.unshift({ row: 2, ts: Date.now(), name:d.name, phone:d.phone, email:"", course:d.course, plan:d.plan, installment:d.installment, amount:d.amount, currency:d.currency,
+        date:d.date, url: d.file ? "https://drive.google.com/" : "", hasFile: !!d.file, note:"", status:d.status, adminNotes:d.note || "", lang:"" });
+      demoPayments.forEach((p, i) => p.row = i + 2);
       return ok({ result:"success" });
     }
     if (action === "receipt") {

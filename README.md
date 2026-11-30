@@ -116,10 +116,9 @@ Open `admin.html?demo` to try the moderation panel with sample reviews. Don't ad
 
 ## Payments and transfer receipts
 
-Students send proof of payment from the **Payment** section (`https://khatwacode.com/#pay`, linked in the footer and the FAQ):
-name, phone, course, full amount or installment number, amount and currency, transfer date, and a photo or PDF of the receipt (up to 8 MB; big photos are shrunk in the browser first).
+Payments are recorded by the admin only, in `admin.html` (there is no payment form on the public site):
 
-- The Apps Script checks the file really is a JPEG/PNG/WebP/HEIC/PDF, saves it **privately** in the Drive folder "Khatwa Code – Payment receipts", adds a row to the **Payments** tab as *Pending*, and emails you.
-- In `admin.html` the **Payments** panel lists receipts (Pending / Confirmed / Rejected), shows the receipt inline, lets you confirm or reject, keep notes, and message the student on WhatsApp with a ready-made text. For USD payments it shows how much of the course price is confirmed and what's left. The registration drawer shows each student's confirmed total (matched by phone number).
-- Bank / Bankak account details for students: fill `PAYMENT.accounts` in `index.html`. While it is empty, students are asked to request the details on WhatsApp. Currencies and the number of installments are in the same `PAYMENT` object.
-- After updating the script: paste `google-apps-script.gs`, run **setupPayments** once from the editor and allow Google Drive access, then Deploy → Manage deployments → ✏️ Edit → New version.
+- **Record payment** (in the Payments panel, or in a student's registration drawer, which pre-fills name, phone, courses and the next installment): student, one or more courses (the total is shown; all four courses = diploma price), paid in full or installment 1 of 2 / 2 of 2 (installments are two equal halves), amount and currency, date, status (Confirmed or Pending check), notes, and an optional receipt photo or PDF (up to 8 MB; large photos are shrunk first).
+- The Apps Script (`addPayment`, admin password required) checks the file really is a JPEG/PNG/WebP/HEIC/PDF, saves it **privately** in the Drive folder "Khatwa Code – Payment receipts", and adds a row to the **Payments** tab.
+- The Payments panel lists payments (Pending / Confirmed / Rejected), shows receipts inline, lets you confirm, reject, add notes, delete, and message the student on WhatsApp. For USD payments it shows how much of the course price is paid and what's left; the registration drawer shows each student's total.
+- After updating the script: paste `google-apps-script.gs`, run **setupPayments** once and allow Google Drive access, then Deploy → Manage deployments → ✏️ Edit → New version.
