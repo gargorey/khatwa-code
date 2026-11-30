@@ -433,6 +433,26 @@ textarea{min-height:110px;resize:vertical}
 .status.bad{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.4);color:var(--err-fg)}
 .status .btn{justify-self:start}
 
+/* multi-course picker */
+.flabel{font-size:14px;font-weight:500}
+.flabel .req{color:var(--cyan)}
+.flabel small{font-weight:400;color:var(--dim);font-size:13px;margin-inline-start:6px}
+.cpick{display:grid;gap:8px}
+.copt{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg-2);cursor:pointer;transition:border-color .2s,background .2s}
+.copt input{flex:none;width:20px;height:20px;margin:0;padding:0;accent-color:var(--cyan);cursor:pointer}
+.copt .nm{flex:1;min-width:0;font-size:15px;font-weight:500}
+.copt .nm small{display:block;font-weight:400;font-size:12.5px;color:var(--dim)}
+.copt .pr{flex:none;font-weight:600;font-variant-numeric:tabular-nums;direction:ltr}
+.copt .badge{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(34,211,238,.12);color:var(--cyan);margin-inline-start:6px;vertical-align:middle}
+.copt:has(input:checked){border-color:var(--cyan);background:rgba(34,211,238,.07)}
+.copt:has(input:focus-visible){outline:2px solid var(--cyan);outline-offset:2px}
+.copt.sep{margin-top:2px}
+.field.invalid .copt{border-color:var(--err)}
+.ctotal{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:12px 16px;border-radius:12px;background:rgb(var(--tint-rgb) / .05);border:1px dashed var(--line-strong)}
+.ctotal b{font-size:20px;direction:ltr}
+.ctotal s{color:var(--dim);font-size:14px;margin-inline-end:6px;direction:ltr;display:inline-block}
+.ctotal small{flex-basis:100%;color:var(--muted);font-size:13px}
+
 /* payment */
 .pay-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;align-items:start}
 .pay-side{display:grid;gap:16px;min-width:0}
@@ -818,7 +838,7 @@ dialog[open]{animation:rise .3s both}
           <div class="field"><label for="f-name"><span data-i18n="fName">الاسم الكامل</span> <span class="req">*</span></label><input id="f-name" name="name" autocomplete="name" required><span class="err" id="e-name"></span></div>
           <div class="field"><label for="f-phone"><span data-i18n="fPhone">رقم الجوال / واتساب</span> <span class="req">*</span></label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+966 5x xxx xxxx" required><span class="err" id="e-phone"></span></div>
           <div class="field full"><label for="f-email"><span data-i18n="fEmail">البريد الإلكتروني</span> <span class="req">*</span></label><input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required><span class="err" id="e-email"></span></div>
-          <div class="field full"><label for="f-course"><span data-i18n="fCourse">الدورة المطلوبة</span> <span class="req">*</span></label><select id="f-course" name="course" required></select><span class="err" id="e-course"></span></div>
+          <div class="field full cfield"><span class="flabel" id="f-course-lbl"><span data-i18n="fCourses">الدورات المطلوبة</span> <span class="req">*</span> <small data-i18n="fCoursesHint">يمكنك اختيار أكثر من دورة</small></span><div class="cpick" id="f-pick" role="group" aria-labelledby="f-course-lbl"></div><input type="hidden" id="f-course" name="course"><span class="err" id="e-course"></span></div>
           <div class="field full"><label for="f-plan"><span data-i18n="fPlan">طريقة الدفع</span> <span class="req">*</span></label><select id="f-plan" name="plan" required></select><span class="err" id="e-plan"></span><span class="hint" data-i18n="fPlanHint">اختر التقسيط إن أردت الدفع على دفعات، وسنتواصل معك لتحديد جدول الأقساط المناسب لك.</span></div>
           <div class="field full"><label for="f-msg" data-i18n="fMsg">رسالتك (اختياري)</label><textarea id="f-msg" name="message" data-i18n-ph="fMsgPh" placeholder="أخبرنا بهدفك من التعلّم أو أي سؤال لديك"></textarea></div>
           <div class="form-foot">
@@ -860,7 +880,7 @@ dialog[open]{animation:rise .3s both}
         <form id="payForm" novalidate>
           <div class="field"><label for="p-name"><span data-i18n="fName">الاسم الكامل</span> <span class="req">*</span></label><input id="p-name" name="name" autocomplete="name" required><span class="hint" data-i18n="payNameHint">كما كتبته عند التسجيل.</span><span class="err" id="e-pname"></span></div>
           <div class="field"><label for="p-phone"><span data-i18n="fPhone">رقم الجوال / واتساب</span> <span class="req">*</span></label><input id="p-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+966 5x xxx xxxx" required><span class="err" id="e-pphone"></span></div>
-          <div class="field full"><label for="p-course"><span data-i18n="payCourse">الدورة التي تدفع لها</span> <span class="req">*</span></label><select id="p-course" name="course" required></select><span class="err" id="e-pcourse"></span></div>
+          <div class="field full cfield"><span class="flabel" id="p-course-lbl"><span data-i18n="payCourses">الدورات التي تدفع لها</span> <span class="req">*</span> <small data-i18n="fCoursesHint">يمكنك اختيار أكثر من دورة</small></span><div class="cpick" id="p-pick" role="group" aria-labelledby="p-course-lbl"></div><input type="hidden" id="p-course" name="course"><span class="err" id="e-pcourse"></span></div>
           <fieldset class="plan-pick" id="p-plan-field">
             <legend><span data-i18n="payPlan">نوع الدفعة</span> <span class="req">*</span></legend>
             <div class="plan-opts">
@@ -1132,6 +1152,7 @@ const EN = {
   payPlan:"This payment is", payFull:"The full amount", payFullHint:"One payment that covers the whole fee", payInst:"An installment", payInstHint:"One of the installments we agreed",
   payInstNo:"Installment number", payAmount:"Amount transferred", payDate:"Transfer date", payFile:"Transfer receipt",
   payFilePick:"Choose a photo of the receipt or a PDF", payFileHint:"Image (JPG or PNG) or PDF, up to 8 MB",
+  fCourses:"Courses", fCoursesHint:"You can choose more than one", payCourses:"Courses you're paying for",
   payNote:"Note (optional)", payNotePh:"e.g. The transfer was made from my father's account in the name of …",
   paySubmit:"Send receipt", payPrivacy:"Your receipt is stored privately and only the academy's team can see it."
 };
@@ -1175,6 +1196,8 @@ const UI = {
 };
 
 Object.assign(UI.ar, {
+  total:"الإجمالي", nCourses:n => n === 1 ? "دورة واحدة" : n === 2 ? "دورتان" : `${n} دورات`, pickNone:"اختر دورة أو أكثر لترى الإجمالي.",
+  allFour:`اخترت الدورات الأربع، فتُحسب لك بسعر الدبلومة الكاملة.`, diplomaIncl:"تشمل الدورات الأربع", errCourses:"اختر دورة واحدة على الأقل.",
   payPrices:"الرسوم", payPerCourse:"الدورة الواحدة", payDiploma:"الدبلومة الكاملة",
   payAcctTitle:"بيانات التحويل", payAcctNone:"نرسل لك بيانات الحساب على واتساب عند تسجيلك. إن لم تصلك بعد، اطلبها الآن.",
   payAcctAsk:"اطلب بيانات التحويل على واتساب", payAcctMsg:"مرحباً، أرغب في الحصول على بيانات التحويل لدفع رسوم الدورة.",
@@ -1192,6 +1215,8 @@ Object.assign(UI.ar, {
   paySumHead:"مرحباً، أرسل لكم إيصال دفع:", paySumPlan:"الدفعة", paySumAmount:"المبلغ", paySumDate:"تاريخ التحويل"
 });
 Object.assign(UI.en, {
+  total:"Total", nCourses:n => n === 1 ? "1 course" : `${n} courses`, pickNone:"Choose one or more courses to see the total.",
+  allFour:"You chose all four courses, so you pay the Full Diploma price.", diplomaIncl:"All four courses included", errCourses:"Choose at least one course.",
   payPrices:"Fees", payPerCourse:"Per course", payDiploma:"Full Diploma",
   payAcctTitle:"Transfer details", payAcctNone:"We send you the account details on WhatsApp when you register. If you don't have them yet, ask us now.",
   payAcctAsk:"Ask for transfer details on WhatsApp", payAcctMsg:"Hello, I'd like the transfer details to pay my course fee.",
@@ -1326,13 +1351,66 @@ function renderContact(){
   const card = $("#linksCard"); card.innerHTML = items.join(""); card.hidden = !items.length;
 }
 
+/* Multi-course picker: the hidden input holds the chosen ids, e.g. "fundamentals,oop", "diploma" or "unsure".
+   Choosing the diploma (or all four courses) charges the diploma price. */
+const pickIds = v => String(v || "").split(",").filter(Boolean);
+function pickNorm(ids){   // all four courses = the diploma
+  return COURSES.length > 1 && COURSES.every(c => ids.includes(c.id)) ? [DIPLOMA.id] : ids;
+}
+function pickTotal(ids){
+  const n = ids.filter(id => COURSES.some(c => c.id === id)).length;
+  if (ids.includes(DIPLOMA.id) || (n && n === COURSES.length)) return PRICES.diploma.usd;
+  return n * PRICES.course.usd;
+}
+// What is saved in the sheet: "Arabic titles | English titles", several courses joined with " + ".
+function pickLabel(v){
+  const ids = pickNorm(pickIds(v));
+  if (ids.includes(DIPLOMA.id)) return UI.ar.diplomaOpt + " | " + UI.en.diplomaOpt;
+  const cs = COURSES.filter(c => ids.includes(c.id));
+  return cs.length ? cs.map(c => c.title.ar).join(" + ") + " | " + cs.map(c => c.title.en).join(" + ") : ids.includes("unsure") ? UI.ar.unsure : "";
+}
+function pickText(v){   // for WhatsApp summaries, in the page language
+  const ids = pickNorm(pickIds(v));
+  if (ids.includes(DIPLOMA.id)) return t("diplomaOpt") + " – " + priceText(PRICES.diploma);
+  const cs = COURSES.filter(c => ids.includes(c.id));
+  return cs.length ? cs.map(c => L(c.title)).join(" + ") + " – " + usd(pickTotal(ids)) : t("unsure");
+}
+function renderPick(prefix, withUnsure){
+  const box = $("#" + prefix + "-pick"), hidden = $("#" + prefix + "-course"), ids = pickIds(hidden.value);
+  const row = (id, name, sub, price, extra = "") => `<label class="copt${extra}"><input type="checkbox" value="${id}"${ids.includes(id) ? " checked" : ""}><span class="nm">${name}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${price ? `<span class="pr">${esc(price)}</span>` : ""}</label>`;
+  const sumCourses = usd(PRICES.course.usd * COURSES.length);
+  box.innerHTML = row(DIPLOMA.id, `${esc(t("diplomaOpt"))}<span class="badge">${esc(t("diplomaBadge"))}</span>`, `${t("diplomaIncl")} · ${t("insteadOf")} ${sumCourses}`, priceText(PRICES.diploma)) +
+    COURSES.map(c => row(c.id, esc(L(c.title)), "", priceText(PRICES.course))).join("") +
+    (withUnsure ? row("unsure", esc(t("unsure")), "", "", " sep") : "") +
+    `<div class="ctotal" aria-live="polite"></div>`;
+  box.querySelectorAll("input").forEach(cb => cb.onchange = () => {
+    let cur = [...box.querySelectorAll("input:checked")].map(x => x.value);
+    if (cb.checked) {
+      if (cb.value === DIPLOMA.id || cb.value === "unsure") cur = [cb.value];                // diploma / unsure stand alone
+      else cur = cur.filter(id => id !== DIPLOMA.id && id !== "unsure");
+    }
+    setPick(prefix, cur, withUnsure);
+    box.dispatchEvent(new Event("pick", { bubbles:true }));
+  });
+  paintTotal(prefix);
+}
+function setPick(prefix, ids, withUnsure){
+  const hidden = $("#" + prefix + "-course");
+  hidden.value = ids.join(",");
+  $("#" + prefix + "-pick").querySelectorAll("input").forEach(x => x.checked = ids.includes(x.value));
+  paintTotal(prefix);
+}
+function paintTotal(prefix){
+  const ids = pickIds($("#" + prefix + "-course").value), el = $("#" + prefix + "-pick .ctotal");
+  const n = ids.filter(id => COURSES.some(c => c.id === id)).length, total = pickTotal(ids);
+  if (!total) { el.innerHTML = `<span>${esc(ids.includes("unsure") ? t("unsure") : t("pickNone"))}</span>`; return; }
+  const full = ids.includes(DIPLOMA.id) ? PRICES.course.usd * COURSES.length : n * PRICES.course.usd;
+  el.innerHTML = `<span>${esc(t("total"))} · ${esc(ids.includes(DIPLOMA.id) ? t("diplomaOpt") : t("nCourses")(n))}</span><span>${full > total ? `<s>${esc(usd(full))}</s>` : ""}<b>${esc(usd(total))}</b></span>` +
+    (n === COURSES.length ? `<small>${esc(t("allFour"))}</small>` : "") + `<small>${esc(t("instLong").replace(/<[^>]+>/g, ""))}</small>`;
+}
+
 function renderFormOptions(){
-  const cs = $("#f-course"), cv = cs.value;
-  cs.innerHTML = `<option value="">${esc(t("chooseCourse"))}</option>` +
-    `<option value="${DIPLOMA.id}">${esc(t("diplomaOpt"))} — ${esc(priceText(PRICES.diploma))}</option>` +
-    COURSES.map(c => `<option value="${c.id}">${esc(L(c.title))} — ${esc(priceText(PRICES.course))}</option>`).join("") +
-    `<option value="unsure">${esc(t("unsure"))}</option>`;
-  cs.value = cv;
+  renderPick("f", true);
   const pl = $("#f-plan"), pi = pl.selectedIndex;
   pl.innerHTML = `<option value="">${esc(t("choosePlan"))}</option>` + t("plans").map((l,i) => `<option value="${i+1}">${esc(l)}</option>`).join("");
   pl.selectedIndex = pi < 0 ? 0 : pi;
@@ -1368,7 +1446,8 @@ dlg.addEventListener("click", e => { if (e.target === dlg || e.target.closest("[
 dlg.addEventListener("close", () => { openId = null; if (location.hash.startsWith("#course-")) history.replaceState(null, "", "#courses"); });
 function route(){ const h = location.hash; if (h.startsWith("#course-")) openCourse(h.slice(8)); else closeDlg(); }
 addEventListener("hashchange", route);
-document.addEventListener("click", e => { const en = e.target.closest("[data-enroll]"); if (en){ $("#f-course").value = en.dataset.enroll; closeDlg(); } });
+document.addEventListener("click", e => { const en = e.target.closest("[data-enroll]"); if (en){ const id = en.dataset.enroll, cur = pickIds($("#f-course").value).filter(x => x !== DIPLOMA.id && x !== "unsure");
+    setPick("f", id === DIPLOMA.id ? [id] : pickNorm(cur.includes(id) ? cur : [...cur, id])); check("course"); closeDlg(); } });
 
 /* Copy number */
 $("#copyNum").addEventListener("click", async e => {
@@ -1400,7 +1479,7 @@ const rules = {
   name:  v => v.trim().length >= 3 || t("errName"),
   phone: v => /^\+?[0-9\s-]{8,16}$/.test(v.trim()) || t("errPhone"),
   email: v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) || t("errEmail"),
-  course:v => !!v || t("errCourse"),
+  course:v => !!v || t("errCourses"),
   plan:  v => !!v || t("errPlan")
 };
 function check(name){
@@ -1415,16 +1494,16 @@ Object.keys(rules).forEach(n => {
   form.elements[n].addEventListener("blur", () => { if (form.elements[n].value) check(n); });
   form.elements[n].addEventListener("input", () => { if (form.elements[n].closest(".field").classList.contains("invalid")) check(n); });
 });
+$("#f-pick").addEventListener("pick", () => { if ($("#f-pick").closest(".field").classList.contains("invalid")) check("course"); });
 function summary(d){
-  const c = COURSES.find(x => x.id === d.course);
   return [t("sumHead"), `${t("sumName")}: ${d.name}`, `${t("sumPhone")}: ${d.phone}`, `${t("sumEmail")}: ${d.email}`,
-    `${t("sumCourse")}: ${d.course === DIPLOMA.id ? t("diplomaOpt") + " – " + priceText(PRICES.diploma) : c ? L(c.title) + " – " + priceText(PRICES.course) : t("unsure")}`, `${t("sumPlan")}: ${t("plans")[+d.plan - 1] || ""}`,
+    `${t("sumCourse")}: ${pickText(d.course)}`, `${t("sumPlan")}: ${t("plans")[+d.plan - 1] || ""}`,
     d.message ? `${t("sumMsg")}: ${d.message}` : ""].filter(Boolean).join("\n");
 }
 form.addEventListener("submit", async e => {
   e.preventDefault();
   const bad = Object.keys(rules).filter(n => !check(n));
-  if (bad.length){ status.innerHTML = `<div class="status bad">${esc(t("fixFields"))}</div>`; form.elements[bad[0]].focus(); return; }
+  if (bad.length){ status.innerHTML = `<div class="status bad">${esc(t("fixFields"))}</div>`; (bad[0] === "course" ? $("#f-pick input") : form.elements[bad[0]]).focus(); return; }
   const data = Object.fromEntries(new FormData(form));
   if (!SITE.googleSheetUrl){
     status.innerHTML = `<div class="status info"><b>${esc(t("demoTitle"))}</b><span>${esc(t("demoText"))}</span><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(summary(data))}">${esc(t("demoBtn"))}</a></div>`;
@@ -1432,17 +1511,15 @@ form.addEventListener("submit", async e => {
   }
   const btn = $("#submitBtn"), label = btn.textContent; btn.disabled = true; btn.textContent = t("sending");
   try {
-    const c = COURSES.find(x => x.id === data.course);
     const row = { name:data.name, phone:data.phone, email:data.email,
-      course: data.course === DIPLOMA.id ? UI.ar.diplomaOpt + " | " + UI.en.diplomaOpt
-            : c ? c.title.ar + " | " + c.title.en : UI.ar.unsure,
+      course: pickLabel(data.course) || UI.ar.unsure,
       level: "", message:data.message || "", lang, page:location.href,
       plan: data.plan === "2" ? "بالتقسيط | Installments" : "دفعة واحدة | Pay in full" };
     /* text/plain body keeps this a "simple" request, which Google Apps Script accepts without a CORS preflight */
     const res = await fetch(SITE.googleSheetUrl, {method:"POST", body:JSON.stringify(row)});
     const out = await res.json();
     if (!res.ok || out.result !== "success") throw new Error(out.error || res.status);
-    form.reset();
+    form.reset(); setPick("f", []);
     status.innerHTML = `<div class="status ok"><b>${esc(t("okTitle"))}</b><span>${esc(t("okText"))}${data.plan === "2" ? " " + esc(t("okInst")) : ""}</span></div>`;
   } catch {
     status.innerHTML = `<div class="status bad"><b>${esc(t("badTitle"))}</b><span>${esc(t("badText"))}</span><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(summary(data))}">${esc(t("badBtn"))}</a></div>`;
@@ -1562,7 +1639,7 @@ const payForm = $("#payForm");
 let payFile = null, payThumb = "";
 const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
-const payCourseLabel = id => { const c = COURSES.find(x => x.id === id); return id === DIPLOMA.id ? UI.ar.diplomaOpt + " | " + UI.en.diplomaOpt : c ? c.title.ar + " | " + c.title.en : ""; };
+const payCourseLabel = v => pickLabel(v);
 function renderPay(){
   $("#payPrices").innerHTML = `<span>${esc(t("payPerCourse"))}: <b>${esc(priceText(PRICES.course))}</b></span><span>${esc(t("payDiploma"))}: <b>${esc(priceText(PRICES.diploma))}</b></span><span>${esc(t("instShort"))}</span>`;
   const accts = PAYMENT.accounts.filter(a => a && a.number);
@@ -1575,10 +1652,7 @@ function renderPay(){
     try { await navigator.clipboard.writeText(a.number); b.textContent = t("copied"); } catch { const r = document.createRange(); r.selectNodeContents($("#acct-" + b.dataset.copy)); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
     setTimeout(() => b.textContent = t("copyAcct"), 2000);
   });
-  const cs = $("#p-course"), cv = cs.value;
-  cs.innerHTML = `<option value="">${esc(t("payChooseCourse"))}</option><option value="${DIPLOMA.id}">${esc(t("diplomaOpt"))} — ${esc(priceText(PRICES.diploma))}</option>` +
-    COURSES.map(c => `<option value="${c.id}">${esc(L(c.title))} — ${esc(priceText(PRICES.course))}</option>`).join("");
-  cs.value = cv;
+  renderPick("p", false);
   const is = $("#p-inst"), iv = is.value;
   is.innerHTML = `<option value="">${esc(t("payChooseInst"))}</option>` + Array.from({length: PAYMENT.maxInstallments}, (_, i) => `<option value="${i+1}">${esc(t("payInstN")(i+1))}</option>`).join("");
   is.value = iv;
@@ -1616,9 +1690,9 @@ $("#pDrop").addEventListener("drop", e => { e.preventDefault(); const f = e.data
 
 function payPlan(){ const r = payForm.querySelector('input[name="plan"]:checked'); return r ? r.value : ""; }
 function suggestAmount(){
-  const a = $("#p-amount"), course = $("#p-course").value;
+  const a = $("#p-amount"), course = $("#p-course").value, total = pickTotal(pickIds(course));
   if (a.dataset.touched === "1" || payPlan() !== "full" || $("#p-currency").value !== "USD" || !course) return;
-  a.value = String(course === DIPLOMA.id ? PRICES.diploma.usd : PRICES.course.usd);
+  a.value = total ? String(total) : "";
   if ($("#p-amount").closest(".field").classList.contains("invalid")) payCheck("amount");
 }
 payForm.addEventListener("change", e => {
@@ -1627,15 +1701,16 @@ payForm.addEventListener("change", e => {
     if (payPlan() === "installment" && $("#p-amount").dataset.touched !== "1") $("#p-amount").value = "";
     payCheck("plan"); suggestAmount();
   }
-  if (e.target.id === "p-course" || e.target.id === "p-currency") suggestAmount();
+  if (e.target.id === "p-currency") suggestAmount();
 });
+$("#p-pick").addEventListener("pick", () => { suggestAmount(); if ($("#p-pick").closest(".field").classList.contains("invalid")) payCheck("course"); });
 $("#p-amount").addEventListener("input", e => { e.target.dataset.touched = e.target.value ? "1" : ""; });
 
 const toNum = v => Number(String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[٫,]/g, ".").replace(/[^\d.]/g, ""));
 const payRules = {
   name:   { el:"p-name",   err:"e-pname",   ok:() => $("#p-name").value.trim().length >= 3 || t("errPname") },
   phone:  { el:"p-phone",  err:"e-pphone",  ok:() => /^\+?[0-9\s-]{8,16}$/.test($("#p-phone").value.trim()) || t("errPhone") },
-  course: { el:"p-course", err:"e-pcourse", ok:() => !!$("#p-course").value || t("errPcourse") },
+  course: { el:"p-course", err:"e-pcourse", ok:() => !!$("#p-course").value || t("errCourses") },
   plan:   { el:"pp-full",  err:"e-pplan",   box:"p-plan-field", ok:() => !!payPlan() || t("errPplan") },
   inst:   { el:"p-inst",   err:"e-pinst",   ok:() => payPlan() !== "installment" || !!$("#p-inst").value || t("errPinst") },
   amount: { el:"p-amount", err:"e-pamount", ok:() => { const v = $("#p-amount").value.trim(); return (/^[\d٠-٩.,٫\s]+$/.test(v) && toNum(v) > 0) || t("errPamount"); } },
@@ -1649,7 +1724,7 @@ function payCheck(k){
   el.setAttribute("aria-invalid", !good); el.setAttribute("aria-describedby", R.err);
   return good;
 }
-["name","phone","course","inst","amount","date"].forEach(k => { const el = $("#" + payRules[k].el);
+["name","phone","inst","amount","date"].forEach(k => { const el = $("#" + payRules[k].el);
   el.addEventListener("blur", () => { if (el.value) payCheck(k); });
   el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { if (el.closest(".field").classList.contains("invalid")) payCheck(k); }); });
 
@@ -1675,7 +1750,7 @@ payForm.addEventListener("submit", async e => {
   e.preventDefault();
   const st = $("#payStatus");
   const bad = Object.keys(payRules).filter(k => !payCheck(k));
-  if (bad.length) { st.innerHTML = `<div class="status bad">${esc(t("fixFields"))}</div>`; $("#" + payRules[bad[0]].el).focus(); return; }
+  if (bad.length) { st.innerHTML = `<div class="status bad">${esc(t("fixFields"))}</div>`; (bad[0] === "course" ? $("#p-pick input") : $("#" + payRules[bad[0]].el)).focus(); return; }
   const f = payForm.elements;
   const d = { type:"payment", name:f.name.value.trim(), phone:f.phone.value.trim(), course:payCourseLabel(f.course.value), plan:payPlan(),
     installment: payPlan() === "installment" ? +f.installment.value : 0, amount: toNum(f.amount.value), currency:f.currency.value,
@@ -1693,7 +1768,7 @@ payForm.addEventListener("submit", async e => {
     const res = await fetch(SITE.googleSheetUrl, {method:"POST", body:JSON.stringify(d)});
     const out = await res.json();
     if (!res.ok || out.result !== "success") throw new Error(out.error || res.status);
-    payForm.reset(); $("#p-amount").dataset.touched = ""; $("#p-inst-field").hidden = true; setPayFile(null); renderPay();
+    payForm.reset(); setPick("p", []); $("#p-amount").dataset.touched = ""; $("#p-inst-field").hidden = true; setPayFile(null); renderPay();
     st.innerHTML = `<div class="status ok"><b>${esc(t("payOkTitle"))}</b><span>${esc(t("payOkText"))}</span></div>`;
   } catch (err) {
     const code = err && err.message;
