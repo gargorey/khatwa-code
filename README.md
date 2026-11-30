@@ -11,7 +11,7 @@ A static, bilingual (Arabic RTL / English LTR) single-page website. The globe bu
 | `index.html` | The whole site: header, hero, instructor, courses, learning path, why us, student projects, FAQ, contact form, footer. |
 | `brand/` | Logo and app icon (SVG and PNG, dark, light and transparent versions). |
 | `og-image.png` | 1200×630 image shown when the link is shared on WhatsApp, X, LinkedIn, etc. |
-| `admin.html` | Password-protected dashboard to read and manage registrations from the Google Sheet. |
+| `admin.html` | Password-protected dashboard to read and manage registrations, visitors and reviews from the Google Sheet. |
 | `google-apps-script.gs` | The Google Apps Script behind the form and the dashboard. |
 
 ## Editing content
@@ -101,3 +101,15 @@ After deploying, change `og:image` in the `<head>` to the full URL (for example 
 - Mobile menu, section navigation, course detail windows (`#course-<id>` links can be shared)
 - Form validation errors and the demo-mode WhatsApp hand-off
 - WhatsApp links point to https://wa.me/966531104828
+
+## Ratings & reviews
+
+Visitors can rate Khatwa Code from 1 to 5 stars and write a short review in the **آراء طلابنا / Reviews** section of `index.html`. Reviews are **moderated**: each new one is saved to a **Reviews** tab in the same sheet as *Pending*, you get an email, and it only appears on the website after you approve it.
+
+- **Approve, hide or delete** reviews in the dashboard (`admin.html`), in the *Ratings & reviews* panel. Pending ones show first. You can also change the *Status* cell in the sheet to `Approved`, `Hidden` or `Pending`.
+- The website shows the average rating, the number of reviews, a 5→1 star breakdown and the approved reviews (newest first, 6 at a time). It is updated within 5 minutes of a change (approving or hiding clears the cache straight away).
+- Spam protection: moderation, a hidden "website" field that bots fill in (those reviews are silently dropped), length limits, and at most 20 new reviews a minute.
+- Turn off the review emails with `NOTIFY_REVIEWS = false` at the top of the script.
+- The section stays hidden until the Apps Script with reviews support is deployed, so nothing breaks before that. **After updating `google-apps-script.gs`, deploy a New version** (Deploy → Manage deployments → ✏️ Edit → New version → Deploy).
+
+Open `admin.html?demo` to try the moderation panel with sample reviews. Don't add made-up reviews to the sheet: the site only shows what real students send.
