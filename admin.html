@@ -270,6 +270,9 @@ td.phone{font-family:var(--mono);font-size:13px;white-space:nowrap}
 .drawer .body{flex:1;overflow:auto;padding:20px}
 .drawer footer{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.welcome .hint{margin:0 0 10px;color:var(--dim);font-size:13px}
+.welcome textarea{min-height:300px;line-height:1.6;margin-top:10px;font-family:inherit}
+.welcome .actions{margin-bottom:0}
 .btn.wa{background:#25d366;color:#05230f;border-color:transparent;font-weight:600}
 dl{display:grid;grid-template-columns:110px 1fr;gap:10px 14px;margin:0 0 22px;font-size:14px}
 dt{color:var(--dim)}
@@ -373,6 +376,14 @@ dd.mono{font-family:var(--mono);font-size:13px}
   <div class="body">
     <div class="actions" id="dActions"></div>
     <dl id="dList"></dl>
+    <div class="field welcome"><label class="lbl" for="dWelcome">Welcome message</label>
+      <p class="hint">A first-contact message filled from this student's name, course and payment choice.</p>
+      <div class="actions"><button class="btn primary" type="button" id="genWelcome">Generate message</button></div>
+      <div id="welcomeWrap" hidden>
+        <textarea class="input" id="dWelcome" dir="rtl" rows="14" aria-label="Welcome message (you can edit it)"></textarea>
+        <div class="actions"><button class="btn" type="button" id="copyWelcome">Copy message</button><a class="btn wa" id="waWelcome" target="_blank" rel="noopener" hidden>Send on WhatsApp</a></div>
+      </div>
+    </div>
     <div id="dMsgWrap"><label class="lbl">Message</label><div class="quote" id="dMsg" dir="auto"></div></div>
     <div class="field"><label class="lbl">Status</label><div class="status-grid" id="dStatus"></div></div>
     <div class="field"><label class="lbl" for="dNotes">Private notes</label><textarea class="input" id="dNotes" dir="auto" placeholder="Call outcome, payment, start date…"></textarea></div>
@@ -977,12 +988,54 @@ function openDrawer(r, refreshOnly){
   $("#dList").innerHTML = items.filter(x => x[1]).map(([k, v, c]) => `<dt>${esc(k)}</dt><dd${c ? ` class="${c}" dir="ltr"` : ' dir="auto"'}>${esc(v)}</dd>`).join("");
   $("#dMsgWrap").hidden = !r.message; $("#dMsg").textContent = r.message;
   if (refreshOnly) return;
+  $("#welcomeWrap").hidden = true; $("#genWelcome").textContent = "Generate message"; $("#dWelcome").value = "";
   drawStatus();
   $("#dNotes").value = r.notes || ""; $("#savedMsg").hidden = true;
   resetDel();
   $("#scrim").hidden = false; $("#drawer").hidden = false;
   requestAnimationFrame(() => { $("#scrim").classList.add("show"); $("#drawer").classList.add("show"); $("#closeBtn").focus(); });
 }
+/* ---------- Welcome message ---------- */
+const DIPLOMA_AR = "الدبلومة الكاملة (الدورات الأربع)";
+// Arabic course wording from the saved label ("A + B | A_en + B_en"); "" when the student hasn't picked one.
+function welcomeCourse(c){
+  c = String(c || "");
+  if (isDiploma(c)) return DIPLOMA_AR;
+  if (!c.includes(" | ")) return "";
+  const ids = courseIdsOf(c);
+  if (ids.length === COURSE_LIST.length) return DIPLOMA_AR;
+  const ar = ids.length ? COURSE_LIST.filter(x => ids.includes(x.id)).map(x => x.ar) : c.split(" | ")[0].split(" + ");
+  return ar.length > 1 ? (ar.length === 2 ? "دورتي " : "دورات ") + ar.slice(0, -1).join("، ") + " و" + ar[ar.length - 1] : "دورة " + ar[0];
+}
+function welcomeText(r){
+  const name = String(r.name || "").trim(), course = welcomeCourse(r.course), price = priceOf(r.course);
+  // Amounts as "30 دولار" rather than "$30", which flips around in right-to-left text.
+  const half = price ? `${Math.round(price / INSTALLMENTS * 100) / 100} دولار (50%)` : "50%";
+  let pay;
+  if (r.plan && isInstallments(r)) pay = ["💳 طريقة الدفع (اخترت التقسيط):", `• قسطين: ${half} قبل بداية الدورة، و${half} بعد انتهائها`];
+  else if (r.plan) pay = ["💳 طريقة الدفع (اخترت الدفع الكامل):", `• دفع كامل${price ? ` (${price} دولار)` : ""} قبل بداية الدورة`, "ويمكنك التقسيط إذا رغبت: قسطين، 50% قبل بداية الدورة و50% بعد انتهائها."];
+  else pay = [`💳 طريقة الدفع${price ? ` (الرسوم ${price} دولار)` : ""}:`, "• دفع كامل، أو", "• قسطين: 50% قبل بداية الدورة، و50% بعد انتهائها"];
+  return [
+    `السلام عليكم${name ? " " + name : ""} 👋`, "",
+    "شكراً لتسجيلك في خطوة كود! يسعدنا انضمامك إلينا 🎉", "",
+    `استلمنا طلب تسجيلك ${course ? "في " + course : "معنا"}، وسنرسل لك قريباً تفاصيل موعد البداية.`, "",
+    ...pay, "",
+    "إذا عندك أي سؤال، تواصل معنا هنا في أي وقت.", "",
+    "فريق خطوة كود", "khatwacode.com"
+  ].join("\n");
+}
+function syncWelcomeWa(){
+  const ph = digits(current?.phone), a = $("#waWelcome");
+  a.hidden = !ph; if (ph) a.href = `https://wa.me/${ph}?text=${encodeURIComponent($("#dWelcome").value)}`;
+}
+$("#genWelcome").onclick = () => {
+  if (!current) return;
+  $("#dWelcome").value = welcomeText(current); $("#welcomeWrap").hidden = false;
+  $("#genWelcome").textContent = "Regenerate"; syncWelcomeWa(); $("#dWelcome").focus(); $("#dWelcome").setSelectionRange(0, 0);
+};
+$("#dWelcome").addEventListener("input", syncWelcomeWa);
+$("#copyWelcome").onclick = () => navigator.clipboard?.writeText($("#dWelcome").value).then(() => toast("Message copied"), () => toast("Couldn't copy", true));
+
 // Confirmed receipts from the same phone number (any course, since a student may pick a different course when paying).
 function paidText(r){
   const paid = paidFor(r.phone); if (!paid) return "";
