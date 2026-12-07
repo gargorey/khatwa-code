@@ -1,0 +1,302 @@
+[
+ {
+  "slug": "fundamentals",
+  "title": "Programming Fundamentals",
+  "subtitle": "Learn to think, solve problems and write real code in Dart, starting from zero",
+  "levelLabel": "BEGINNER LEVEL مبتدئ",
+  "stats": [
+   [
+    "DURATION",
+    "2 Weeks"
+   ],
+   [
+    "SESSIONS",
+    "4 Sessions"
+   ],
+   [
+    "LEVEL",
+    "Beginner"
+   ],
+   [
+    "FORMAT",
+    "Live Online"
+   ]
+  ],
+  "edition": "Simplified edition · Dart only · with screenshots",
+  "modules": [
+   {
+    "num": "01",
+    "title": "Thinking Like a Programmer"
+   },
+   {
+    "num": "02",
+    "title": "Variables, Data Types & Operators"
+   },
+   {
+    "num": "03",
+    "title": "Input, Output & Strings"
+   },
+   {
+    "num": "04",
+    "title": "Making Decisions"
+   },
+   {
+    "num": "05",
+    "title": "Loops"
+   },
+   {
+    "num": "06",
+    "title": "Functions"
+   },
+   {
+    "num": "07",
+    "title": "Lists & Maps"
+   },
+   {
+    "num": "08",
+    "title": "Errors, Files & Problem Solving"
+   }
+  ],
+  "project": "Student Grade Manager"
+ },
+ {
+  "slug": "fundamentals-java",
+  "title": "Programming Fundamentals",
+  "subtitle": "Learn to think, solve problems and write real code in Java, starting from zero",
+  "levelLabel": "BEGINNER LEVEL مبتدئ",
+  "stats": [
+   [
+    "DURATION",
+    "2 Weeks"
+   ],
+   [
+    "SESSIONS",
+    "4 Sessions"
+   ],
+   [
+    "LEVEL",
+    "Beginner"
+   ],
+   [
+    "FORMAT",
+    "Live Online"
+   ]
+  ],
+  "edition": "Java edition · beginner friendly · with screenshots",
+  "modules": [
+   {
+    "num": "01",
+    "title": "Thinking Like a Programmer"
+   },
+   {
+    "num": "02",
+    "title": "Variables, Data Types & Operators"
+   },
+   {
+    "num": "03",
+    "title": "Input, Output & Strings"
+   },
+   {
+    "num": "04",
+    "title": "Making Decisions"
+   },
+   {
+    "num": "05",
+    "title": "Loops"
+   },
+   {
+    "num": "06",
+    "title": "Methods"
+   },
+   {
+    "num": "07",
+    "title": "Arrays, Lists & Maps"
+   },
+   {
+    "num": "08",
+    "title": "Errors, Files & Problem Solving"
+   }
+  ],
+  "project": "Student Grade Manager"
+ },
+ {
+  "slug": "oop",
+  "title": "OOP in Programming",
+  "subtitle": "Object-Oriented Programming in Dart: design cleaner, smarter and more reusable software",
+  "levelLabel": "INTERMEDIATE LEVEL متوسط",
+  "stats": [
+   [
+    "DURATION",
+    "2 Weeks"
+   ],
+   [
+    "SESSIONS",
+    "4 Sessions"
+   ],
+   [
+    "LEVEL",
+    "Intermediate"
+   ],
+   [
+    "FORMAT",
+    "Live Online"
+   ]
+  ],
+  "edition": "Simplified edition · Dart only · with screenshots",
+  "modules": [
+   {
+    "num": "01",
+    "title": "From Procedures to Objects"
+   },
+   {
+    "num": "02",
+    "title": "Constructors, Properties & Methods"
+   },
+   {
+    "num": "03",
+    "title": "Encapsulation"
+   },
+   {
+    "num": "04",
+    "title": "Inheritance"
+   },
+   {
+    "num": "05",
+    "title": "Polymorphism & Abstraction"
+   },
+   {
+    "num": "06",
+    "title": "Interfaces, Mixins & Composition"
+   },
+   {
+    "num": "07",
+    "title": "SOLID & Design Patterns"
+   },
+   {
+    "num": "08",
+    "title": "Generics, Exceptions & Capstone Design"
+   }
+  ],
+  "project": "Library Management System"
+ },
+ {
+  "slug": "flutter-beginner",
+  "title": "Flutter Beginner",
+  "subtitle": "Build your first beautiful mobile apps for Android and iOS from one codebase",
+  "levelLabel": "BEGINNER LEVEL مبتدئ",
+  "stats": [
+   [
+    "DURATION",
+    "4 Weeks"
+   ],
+   [
+    "SESSIONS",
+    "8 Sessions"
+   ],
+   [
+    "LEVEL",
+    "Beginner"
+   ],
+   [
+    "FORMAT",
+    "Live Online"
+   ]
+  ],
+  "edition": "Simplified edition · Dart only · with screenshots",
+  "modules": [
+   {
+    "num": "01",
+    "title": "Welcome to Flutter"
+   },
+   {
+    "num": "02",
+    "title": "Dart Essentials"
+   },
+   {
+    "num": "03",
+    "title": "Widgets & the Widget Tree"
+   },
+   {
+    "num": "04",
+    "title": "Layouts, Lists & Styling"
+   },
+   {
+    "num": "05",
+    "title": "State & Interactivity"
+   },
+   {
+    "num": "06",
+    "title": "Forms & User Input"
+   },
+   {
+    "num": "07",
+    "title": "Navigation & Multiple Screens"
+   },
+   {
+    "num": "08",
+    "title": "Dynamic Lists & Release"
+   }
+  ],
+  "project": "To-Do List App"
+ },
+ {
+  "slug": "flutter-advanced",
+  "title": "Flutter Advanced",
+  "subtitle": "Architecture, state management, APIs, Firebase and publishing: build production-ready apps",
+  "levelLabel": "ADVANCED LEVEL متقدم",
+  "stats": [
+   [
+    "DURATION",
+    "3 Weeks"
+   ],
+   [
+    "SESSIONS",
+    "6 Sessions"
+   ],
+   [
+    "LEVEL",
+    "Advanced"
+   ],
+   [
+    "FORMAT",
+    "Live Online"
+   ]
+  ],
+  "edition": "Simplified edition · Dart only · with screenshots",
+  "modules": [
+   {
+    "num": "01",
+    "title": "Clean Architecture"
+   },
+   {
+    "num": "02",
+    "title": "State Management with Provider"
+   },
+   {
+    "num": "03",
+    "title": "Bloc & Cubit"
+   },
+   {
+    "num": "04",
+    "title": "Networking & REST APIs"
+   },
+   {
+    "num": "05",
+    "title": "Local Storage & Offline"
+   },
+   {
+    "num": "06",
+    "title": "Firebase: Auth, Firestore & Notifications"
+   },
+   {
+    "num": "07",
+    "title": "Navigation, Animations & Responsive UI"
+   },
+   {
+    "num": "08",
+    "title": "Testing, Performance & Publishing"
+   }
+  ],
+  "project": "ShopEase E-Commerce App"
+ }
+]
