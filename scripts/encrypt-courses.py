@@ -20,7 +20,9 @@ CHECK = b"khatwa-code-lessons"
 
 def main():
     src, out, password = sys.argv[1], sys.argv[2], sys.argv[3]
-    salt = secrets.token_bytes(16)
+    # Reuse the existing salt so devices that saved the key keep working when only the content changes.
+    old = os.path.join(out, "lock.json")
+    salt = base64.b64decode(json.load(open(old))["salt"]) if os.path.exists(old) else secrets.token_bytes(16)
     key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=ITER).derive(password.encode())
     aes = AESGCM(key)
 
