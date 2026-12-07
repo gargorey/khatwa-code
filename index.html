@@ -792,7 +792,7 @@ dialog[open]{animation:rise .3s both}
           <div class="field"><label for="f-phone"><span data-i18n="fPhone">رقم الجوال / واتساب</span> <span class="req">*</span></label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+966 5x xxx xxxx" required><span class="err" id="e-phone"></span></div>
           <div class="field full"><label for="f-email"><span data-i18n="fEmail">البريد الإلكتروني</span> <span class="req">*</span></label><input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required><span class="err" id="e-email"></span></div>
           <div class="field full cfield"><span class="flabel" id="f-course-lbl"><span data-i18n="fCourses">الدورات المطلوبة</span> <span class="req">*</span> <small data-i18n="fCoursesHint">يمكنك اختيار أكثر من دورة</small></span><div class="cpick" id="f-pick" role="group" aria-labelledby="f-course-lbl"></div><input type="hidden" id="f-course" name="course"><span class="err" id="e-course"></span></div>
-          <div class="field full" id="f-flang-field" hidden><label for="f-flang" data-i18n="fFlang">لغة دورة أساسيات البرمجة</label><select id="f-flang" name="flang"><option value="dart">Dart</option><option value="java">Java</option></select><span class="hint" data-i18n="fFlangHint">نفس المحتوى بلغتين: اختر Dart إن كنت تنوي إكمال مسار Flutter، أو Java إن كنت تفضّلها.</span></div>
+          <div class="field full" id="f-flang-field" hidden><label for="f-flang" data-i18n="fFlang">لغة البرمجة (لدورتي الأساسيات وOOP)</label><select id="f-flang" name="flang"><option value="dart">Dart</option><option value="java">Java</option></select><span class="hint" data-i18n="fFlangHint">نفس المحتوى بلغتين: اختر Dart إن كنت تنوي إكمال مسار Flutter، أو Java إن كنت تفضّلها.</span></div>
           <div class="field full"><label for="f-plan"><span data-i18n="fPlan">طريقة الدفع</span> <span class="req">*</span></label><select id="f-plan" name="plan" required></select><span class="err" id="e-plan"></span><span class="hint" data-i18n="fPlanHint">اختر التقسيط إن أردت دفع الرسوم على قسطين متساويين، وسنتواصل معك لتحديد موعد كل قسط.</span></div>
           <div class="field full"><label for="f-msg" data-i18n="fMsg">رسالتك (اختياري)</label><textarea id="f-msg" name="message" data-i18n-ph="fMsgPh" placeholder="أخبرنا بهدفك من التعلّم أو أي سؤال لديك"></textarea></div>
           <div class="form-foot">
@@ -870,9 +870,9 @@ const COURSES = [
   { id:"oop", lv:"mid", track:"Foundations",
     title:{ar:"البرمجة كائنية التوجه", en:"Object-Oriented Programming (OOP)"},
     level:{ar:"مبتدئ / متوسط", en:"Beginner / Intermediate"},
-    short:{ar:"تنظيم الكود في أصناف وكائنات قابلة لإعادة الاستخدام.", en:"Organising code into reusable classes and objects."},
-    overview:{ar:"انتقل من كتابة أوامر متتابعة إلى تصميم برامج منظّمة قابلة للتوسّع، باستخدام المفاهيم التي تقوم عليها معظم اللغات وأطر العمل الحديثة.",
-              en:"Move from writing step-by-step instructions to designing organised, scalable programs using the concepts behind most modern languages and frameworks."},
+    short:{ar:"تنظيم الكود في أصناف وكائنات قابلة لإعادة الاستخدام، بلغة Dart أو Java حسب اختيارك.", en:"Organising code into reusable classes and objects, in Dart or Java (your choice)."},
+    overview:{ar:"انتقل من كتابة أوامر متتابعة إلى تصميم برامج منظّمة قابلة للتوسّع، باستخدام المفاهيم التي تقوم عليها معظم اللغات وأطر العمل الحديثة. الدورة متوفرة بلغتين: Dart (الأنسب لمن سيكمل مسار Flutter) أو Java، وتختار اللغة عند التسجيل.",
+              en:"Move from writing step-by-step instructions to designing organised, scalable programs using the concepts behind most modern languages and frameworks. Available in Dart (best if you continue to Flutter) or Java; you choose when you register."},
     topics:[["الأصناف","Classes"],["الكائنات","Objects"],["دوال البناء","Constructors"],["الدوال","Methods"],["التغليف","Encapsulation"],["الوراثة","Inheritance"],["تعدد الأشكال","Polymorphism"],["التجريد","Abstraction"],["الواجهات","Interfaces"],["مقدمة في مبادئ SOLID","SOLID Intro"]],
     project:{ar:"مشروع عملي مبني بأسلوب OOP من التصميم حتى التنفيذ.", en:"A practical project built the OOP way, from design to implementation."},
     duration:{ar:"",en:""}, price:null, startDate:{ar:"",en:""}, availability:{ar:"",en:""} },
@@ -1018,7 +1018,7 @@ const EN = {
   waTitle:"Fastest: WhatsApp", waLead:"Tap to chat now, or copy the number.", copy:"Copy number", waBtn:"Chat on WhatsApp",
   formTitle:"Enquiry & registration form", demo:"Demo form",
   fName:"Full name", fPhone:"Mobile / WhatsApp", fEmail:"Email", fCourse:"Course", fLevel:"Your current level", fMsg:"Message (optional)",
-  fPlan:"Payment", fFlang:"Programming Fundamentals language", fFlangHint:"Same content in two languages: pick Dart if you plan to continue to Flutter, or Java if you prefer it.", fPlanHint:"Choose installments to pay the fee in two equal parts. We'll contact you to agree when each one is due.",
+  fPlan:"Payment", fFlang:"Programming language (Fundamentals and OOP)", fFlangHint:"Same content in two languages: pick Dart if you plan to continue to Flutter, or Java if you prefer it.", fPlanHint:"Choose installments to pay the fee in two equal parts. We'll contact you to agree when each one is due.",
   fMsgPh:"Tell us your goal or any question you have", submit:"Send request",
   fCourses:"Courses", fCoursesHint:"You can choose more than one"
 };
@@ -1331,11 +1331,11 @@ Object.keys(rules).forEach(n => {
   form.elements[n].addEventListener("blur", () => { if (form.elements[n].value) check(n); });
   form.elements[n].addEventListener("input", () => { if (form.elements[n].closest(".field").classList.contains("invalid")) check(n); });
 });
-/* Programming Fundamentals comes in Dart or Java: ask which only when it is selected (alone or via the diploma) */
-function fundamentalsPicked(v){ const ids = pickIds(v); return ids.includes("fundamentals") || ids.includes(DIPLOMA.id); }
+/* Programming Fundamentals and OOP come in Dart or Java: ask which only when one is selected (alone or via the diploma) */
+function fundamentalsPicked(v){ const ids = pickIds(v); return ids.includes("fundamentals") || ids.includes("oop") || ids.includes(DIPLOMA.id); }
 function syncFlang(){ $("#f-flang-field").hidden = !fundamentalsPicked($("#f-course").value); }
 $("#f-pick").addEventListener("pick", syncFlang);
-function flangNote(d){ return fundamentalsPicked(d.course) && d.flang === "java" ? "أساسيات البرمجة بلغة Java | Fundamentals in Java" : ""; }
+function flangNote(d){ return fundamentalsPicked(d.course) && d.flang === "java" ? "بلغة Java | in Java" : ""; }
 $("#f-pick").addEventListener("pick", () => { if ($("#f-pick").closest(".field").classList.contains("invalid")) check("course"); });
 function summary(d){
   return [t("sumHead"), `${t("sumName")}: ${d.name}`, `${t("sumPhone")}: ${d.phone}`, `${t("sumEmail")}: ${d.email}`,
