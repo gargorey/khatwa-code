@@ -1,0 +1,468 @@
+/* Khatwa Code course viewer: catalog -> course -> module, with progress saved in localStorage.
+   Routes (hash): #/            catalog
+                  #/<slug>      course overview
+                  #/<slug>/<n>  module n (1-based), or #/<slug>/project            */
+(() => {
+"use strict";
+
+// ---------- course meta (order = learning path) ----------
+const META = {
+  "fundamentals":      { acc:"#22d3ee", ar:"أساسيات البرمجة", lang:"Dart",
+                         arDesc:"فكّر كمبرمج: الخوارزميات والمتغيرات والشروط والحلقات والدوال حتى أول تطبيق Console كامل بلغة Dart." },
+  "fundamentals-java": { acc:"#f97316", ar:"أساسيات البرمجة (نسخة Java)", lang:"Java",
+                         arDesc:"نفس محتوى أساسيات البرمجة لكن بلغة Java، لمن يريد البدء بها." },
+  "oop":               { acc:"#8b5cf6", ar:"البرمجة كائنية التوجه", lang:"Dart",
+                         arDesc:"الكلاسات والكائنات والوراثة وتعدد الأشكال والواجهات ومبادئ SOLID وأنماط التصميم." },
+  "flutter-beginner":  { acc:"#3b82f6", ar:"Flutter: المستوى المبتدئ", lang:"Flutter",
+                         arDesc:"الويدجت والتخطيط والحالة والنماذج والتنقل بين الشاشات حتى نشر أول تطبيق." },
+  "flutter-advanced":  { acc:"#ec4899", ar:"Flutter: المستوى المتقدم", lang:"Flutter",
+                         arDesc:"Clean Architecture وإدارة الحالة وAPIs والتخزين المحلي وFirebase والاختبار والنشر." }
+};
+
+// ---------- i18n (UI chrome only; lesson content stays in English) ----------
+const T = {
+  ar: {
+    home:"الرئيسية", lessons:"منصة الدروس", catTitle:"منصة دروس خطوة كود",
+    catSub:"اختر الدورة وتابع الدروس وحدةً بوحدة. علِّم كل وحدة كمكتملة عند الانتهاء منها، وسيُحفظ تقدّمك تلقائيًا على هذا الجهاز.",
+    overall:"إجمالي التقدّم", modulesDone:(a,b)=>`${a} من ${b} وحدات مكتملة`,
+    modules:"وحدات", module:"الوحدة", project:"المشروع النهائي", projectShort:"المشروع",
+    start:"ابدأ الدورة", cont:"أكمل من حيث توقفت", review:"راجع الدورة", open:"افتح الدورة",
+    completed:"مكتملة", about:"عن الدورة", roadmap:"خطة الدورة", progress:"التقدّم",
+    reset:"إعادة ضبط التقدّم", resetQ:"هل تريد مسح تقدّم هذه الدورة؟", resetDone:"تمت إعادة ضبط التقدّم",
+    markDone:"علِّم الوحدة كمكتملة", markUndo:"إلغاء الإكمال", doneQ:"هل أنهيت هذه الوحدة؟",
+    doneMsg:"أحسنت! هذه الوحدة مكتملة.", doneHint:"علّمها كمكتملة ليتم تحديث تقدّم الدورة.",
+    prev:"السابق", next:"التالي", toc:"الوحدات", present:"وضع العرض", exitPresent:"إنهاء وضع العرض",
+    zoomIn:"تكبير الخط", zoomOut:"تصغير الخط", copy:"نسخ", copied:"تم النسخ",
+    toastDone:"تم تعليم الوحدة كمكتملة ✓", courseDone:"مبروك! أكملت الدورة كاملة 🎉",
+    keys:"تنقّل بالأسهم ← → واضغط P لوضع العرض", goal:"هدف الوحدة", backCourse:"العودة للدورة",
+    notFound:"لم يتم العثور على هذه الصفحة.", loadErr:"تعذّر تحميل الدورة. تحقق من الاتصال ثم أعد المحاولة.",
+    session:"جلسة", nextStep:"خطوتك التالية", allCourses:"كل الدورات", foot:"© خطوة كود · Learn • Practice • Build",
+    theme:"تبديل الوضع الفاتح والداكن", lessonsLang:"محتوى الدروس باللغة الإنجليزية مع شرح المدرب."
+  },
+  en: {
+    home:"Home", lessons:"Lessons", catTitle:"Khatwa Code lessons",
+    catSub:"Pick a course and go through it module by module. Mark each module as done when you finish it; your progress is saved on this device.",
+    overall:"Overall progress", modulesDone:(a,b)=>`${a} of ${b} modules done`,
+    modules:"modules", module:"Module", project:"Final project", projectShort:"Project",
+    start:"Start course", cont:"Continue where you left off", review:"Review course", open:"Open course",
+    completed:"Completed", about:"About this course", roadmap:"Course roadmap", progress:"Progress",
+    reset:"Reset progress", resetQ:"Clear your progress for this course?", resetDone:"Progress reset",
+    markDone:"Mark module as done", markUndo:"Mark as not done", doneQ:"Finished this module?",
+    doneMsg:"Nice work! This module is done.", doneHint:"Mark it as done to update your course progress.",
+    prev:"Previous", next:"Next", toc:"Modules", present:"Presentation mode", exitPresent:"Exit presentation mode",
+    zoomIn:"Larger text", zoomOut:"Smaller text", copy:"Copy", copied:"Copied",
+    toastDone:"Module marked as done ✓", courseDone:"Congratulations! You finished the whole course 🎉",
+    keys:"Use ← → to move between modules, P for presentation mode", goal:"Learning goal", backCourse:"Back to course",
+    notFound:"Page not found.", loadErr:"Could not load the course. Check your connection and try again.",
+    session:"Session", nextStep:"Your next step", allCourses:"All courses", foot:"© Khatwa Code · Learn • Practice • Build",
+    theme:"Toggle light and dark mode", lessonsLang:"Lesson content is in English, explained by the instructor."
+  }
+};
+let lang = "ar";
+try { const s = localStorage.getItem("cp-lang"); if (s === "ar" || s === "en") lang = s; } catch {}
+const t = k => T[lang][k];
+
+// ---------- storage ----------
+const PKEY = "kc-progress", LKEY = "kc-last";
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let progress = load(PKEY, {});
+const doneSet = slug => new Set(progress[slug] || []);
+const isDone = (slug, id) => doneSet(slug).has(String(id));
+function setDone(slug, id, on) {
+  const s = doneSet(slug); on ? s.add(String(id)) : s.delete(String(id));
+  progress[slug] = [...s]; save(PKEY, progress);
+}
+const itemIds = c => [...c.modules.map((_, i) => String(i + 1)), ...(c.project ? ["project"] : [])];
+const countDone = c => { const s = doneSet(c.slug); return itemIds(c).filter(id => s.has(id)).length; };
+const pct = c => Math.round(100 * countDone(c) / itemIds(c).length);
+
+// ---------- data ----------
+let catalog = null; const cache = {};
+const getCatalog = async () => catalog ||= await fetch("data/catalog.json").then(r => { if (!r.ok) throw 0; return r.json(); });
+const getCourse = async slug => cache[slug] ||= await fetch(`data/${slug}.json`).then(r => { if (!r.ok) throw 0; return r.json(); });
+// catalog entries only list module titles; give them the same shape helpers expect
+const shell = c => ({ slug:c.slug, modules:c.modules, project:c.project });
+
+// ---------- helpers ----------
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const ICON = {
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+  tip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
+};
+ICON.note = ICON.info;
+const accOf = slug => (META[slug] || {}).acc || "#22d3ee";
+const arTitle = c => (lang === "ar" && META[c.slug]) ? META[c.slug].ar : c.title + (c.slug === "fundamentals-java" ? " (Java)" : "");
+const itemTitle = (c, id) => id === "project" ? `${t("project")}: ${c.project}` : c.modules[id - 1].title;
+const itemHref = (c, id) => `#/${c.slug}/${id}`;
+function nextItem(c) { // first not-done item, else first
+  const s = doneSet(c.slug); return itemIds(c).find(id => !s.has(id)) || "1";
+}
+
+// ---------- syntax highlighting (small, dependency free) ----------
+const KW = {
+  dart:"int double num bool abstract as assert async await base break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for Function get hide if implements import in interface is late library mixin new null of on operator part required rethrow return sealed set show static super switch sync this throw true try typedef var void when while with yield",
+  java:"String abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws transient true false try var void volatile while record",
+  bash:"cd ls mkdir echo export sudo if then fi for do done in flutter dart git npm brew pub run create build test analyze doctor"
+};
+const KWS = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, new Set(v.split(" "))]));
+function highlight(code, langName) {
+  const L = langName === "java" ? "java" : langName === "bash" || langName === "shell" ? "bash" : langName === "dart" || langName === "yaml" ? "dart" : null;
+  if (!L) return esc(code);
+  const re = L === "bash"
+    ? /(#.*$)|("(?:\\.|[^"\\])*"|'[^']*')|(\$\w+)|(\b\d+(?:\.\d+)?\b)|(--?[\w-]+)|(\b[A-Za-z_][\w-]*\b)/gm
+    : /(\/\/.*$|\/\*[\s\S]*?\*\/)|('''[\s\S]*?'''|"""[\s\S]*?"""|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|(@\w+)|(\b0x[\da-fA-F]+\b|\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_$][\w$]*\b)/gm;
+  let out = "", last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index)); last = re.lastIndex;
+    const [tok, c, s, a, n, w, w2] = m;
+    if (c) out += `<span class="tk-c">${esc(tok)}</span>`;
+    else if (s) out += `<span class="tk-s">${L === "dart" ? interp(s) : esc(s)}</span>`;
+    else if (L === "bash") {
+      if (a) out += `<span class="tk-i">${esc(tok)}</span>`;
+      else if (n) out += `<span class="tk-n">${esc(tok)}</span>`;
+      else if (w) out += `<span class="tk-a">${esc(tok)}</span>`;
+      else if (KWS.bash.has(tok)) out += `<span class="tk-k">${esc(tok)}</span>`;
+      else out += esc(tok);
+    }
+    else if (a) out += `<span class="tk-a">${esc(tok)}</span>`;
+    else if (n) out += `<span class="tk-n">${esc(tok)}</span>`;
+    else {
+      const after = code.slice(last).match(/^\s*(\(|<)/);
+      if (KWS[L].has(tok)) out += `<span class="tk-k">${tok}</span>`;
+      else if (/^[A-Z]/.test(tok)) out += `<span class="tk-t">${esc(tok)}</span>`;
+      else if (after && after[1] === "(") out += `<span class="tk-f">${esc(tok)}</span>`;
+      else out += esc(tok);
+    }
+  }
+  return out + esc(code.slice(last));
+}
+// Dart string interpolation: $name and ${expr}
+function interp(s) {
+  return esc(s).replace(/(\$\{[^}]*\}|\$[A-Za-z_]\w*)/g, '<span class="tk-i">$1</span>');
+}
+
+// ---------- block rendering ----------
+function renderBlocks(blocks, course) {
+  const out = []; let i = 0;
+  while (i < blocks.length) {
+    const b = blocks[i];
+    // group a "Practice" heading with its list into a highlighted box
+    if (b.t === "h4" && /^practice/i.test(b.text) && blocks[i + 1]?.t === "list") {
+      out.push(`<div class="practice"><h4>${esc(b.text)}</h4>${listHTML(blocks[i + 1])}</div>`); i += 2; continue;
+    }
+    if (b.t === "roadmap") { // course intro: the roadmap paragraph is shown with the timeline instead
+      if (blocks[i + 1]?.t === "p") i++;
+      i++; continue;
+    }
+    out.push(blockHTML(b, course)); i++;
+  }
+  return out.join("");
+}
+function listHTML(b) { return `<${b.kind}>${b.items.map(x => `<li>${x}</li>`).join("")}</${b.kind}>`; }
+function blockHTML(b) {
+  switch (b.t) {
+    case "p": return `<p>${b.html}</p>`;
+    case "h2": return `<h2>${esc(b.text)}</h2>`;
+    case "h3": return `<h3>${esc(b.text)}</h3>`;
+    case "h4": return `<h4>${esc(b.text)}</h4>`;
+    case "list": return listHTML(b);
+    case "terms": return `<dl class="terms">${b.items.map(x => `<div class="term"><dt>${x.k}</dt><dd>${x.v}</dd></div>`).join("")}</dl>`;
+    case "table": return `<div class="tbl-wrap"><table class="tbl"><thead><tr>${b.head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    case "callout": {
+      const label = { tip:"PRO TIP", info:"GOOD TO KNOW", next:"YOUR NEXT STEP", goal:"LEARNING GOAL" }[b.kind] || "";
+      return `<div class="callout ${b.kind}">${ICON[b.kind] || ICON.info}<div><small>${label}</small>${b.html}</div></div>`;
+    }
+    case "note": return `<div class="callout note">${ICON.info}<div>${b.html}</div></div>`;
+    case "cards": return `<div class="cards2">${b.cards.map(c => `<div class="panel"><h4>${esc(c.title)}</h4><ul>${c.items.map(x => `<li>${x}</li>`).join("")}</ul></div>`).join("")}</div>`;
+    case "code": {
+      const plain = !["dart", "java", "bash", "shell", "yaml"].includes(b.lang);
+      const lines = highlight(b.code, b.lang).split("\n").map(l => `<span class="ln">${l}</span>`).join("");
+      return `<div class="code${plain ? " plain" : ""}"><div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="file">${esc(b.title || "")}</span><span class="lang">${esc(b.lang)}</span><button class="copy" type="button" data-copy>${ICON.copy}<span>${t("copy")}</span></button></div><pre><code>${lines}</code></pre><textarea hidden>${esc(b.code)}</textarea></div>`;
+    }
+    case "img": {
+      const cap = b.cap ? b.cap.replace(/<\/?em>/g, "") : "";
+      return `<figure class="fig"><button type="button" data-zoom="${esc(b.src)}" aria-label="${esc(cap.replace(/<[^>]+>/g, "") || "image")}" style="width:min(100%,${Math.round(b.w / 1.6)}px)"><img src="${esc(b.src)}" width="${b.w}" height="${b.h}" alt="${esc(cap.replace(/<[^>]+>/g, ""))}" loading="lazy" decoding="async"></button>${cap ? `<figcaption>${cap}</figcaption>` : ""}</figure>`;
+    }
+    default: return "";
+  }
+}
+
+// ---------- views ----------
+const app = () => $("#app");
+function setCrumbs(parts) {
+  $("#crumbs").innerHTML = parts.map((p, i) => i === parts.length - 1
+    ? `<span class="cur${p.en ? " en" : ""}" ${p.en ? 'dir="ltr"' : ""}>${esc(p.label)}</span>`
+    : `<a href="${p.href}" class="${i === 0 ? "" : "hide-sm"}">${esc(p.label)}</a><span class="sep${i === 0 ? "" : " hide-sm"}">/</span>`).join("");
+}
+const ringHTML = (p, acc, cls = "ring") => `<div class="${cls}" style="--p:${p};--acc:${acc}"><span>${p}%</span></div>`;
+
+async function viewCatalog() {
+  const cat = await getCatalog();
+  setCrumbs([{ label:t("home"), href:"/" }, { label:t("lessons") }]);
+  document.title = `${t("lessons")} | Khatwa Code`;
+  const total = cat.reduce((a, c) => a + itemIds(shell(c)).length, 0);
+  const done = cat.reduce((a, c) => a + countDone(shell(c)), 0);
+  const last = load(LKEY, null);
+  const lastC = last && cat.find(c => c.slug === last.slug);
+  app().innerHTML = `<div class="view wrap">
+    <section class="cat-hero">
+      <span class="eyebrow">Learn • Practice • Build</span>
+      <h1>${esc(t("catTitle"))}</h1>
+      <p>${esc(t("catSub"))}</p>
+      <div class="overall">
+        <div><small>${esc(t("overall"))}</small><br><b>${Math.round(100 * done / total)}%</b></div>
+        <div class="bar"><i style="width:${100 * done / total}%"></i></div>
+        ${lastC ? `<a class="btn btn-primary btn-sm" href="${itemHref(shell(lastC), last.id)}">${esc(t("cont"))}</a>` : ""}
+      </div>
+    </section>
+    <div class="cat-grid">${cat.map((c, idx) => {
+      const sh = shell(c), p = pct(sh), m = META[c.slug] || {}, n = countDone(sh), all = itemIds(sh).length;
+      return `<a class="ccard" href="#/${c.slug}" style="--acc:${accOf(c.slug)}">
+        <div class="top"><div><span class="num">COURSE ${String(idx + 1).padStart(2, "0")} · ${esc(m.lang || "")}</span>
+          <h2>${esc(arTitle(c))}</h2>${lang === "ar" ? `<div class="en">${esc(c.title)}</div>` : ""}</div>${ringHTML(p, accOf(c.slug))}</div>
+        <div class="desc">${esc(lang === "ar" && m.arDesc ? m.arDesc : c.subtitle)}</div>
+        <div class="foot">
+          <div class="tags">${(c.stats || []).filter(s => s[0] !== "FORMAT").map(s => `<span class="tag" dir="ltr">${esc(s[1])}</span>`).join("")}<span class="tag acc">${c.modules.length} ${esc(t("modules"))} + ${esc(t("projectShort"))}</span></div>
+          <div class="bar"><i style="width:${p}%;background:${accOf(c.slug)}"></i></div>
+          <div class="row"><span>${p === 100 ? `<span class="done-badge">${ICON.check.replace("<svg", '<svg width="16" height="16"')} ${esc(t("completed"))}</span>` : esc(t("modulesDone")(n, all))}</span><span class="go">${esc(n ? (p === 100 ? t("review") : t("cont")) : t("open"))} ←</span></div>
+        </div></a>`;
+    }).join("")}</div></div>`;
+  fixArrows();
+}
+
+async function viewCourse(slug) {
+  const c = await getCourse(slug);
+  const acc = accOf(slug), p = pct(c), s = doneSet(slug), n = countDone(c);
+  setCrumbs([{ label:t("home"), href:"/" }, { label:t("lessons"), href:"#/" }, { label:arTitle(c) }]);
+  document.title = `${c.title} | Khatwa Code`;
+  const nx = nextItem(c);
+  const tl = itemIds(c).map(id => {
+    const isP = id === "project", m = isP ? null : c.modules[id - 1];
+    return `<li class="tl${s.has(id) ? " done" : ""}${isP ? " project" : ""}"><a href="${itemHref(c, id)}" style="--acc:${acc}">
+      <span class="dot">${ICON.check}<span>${isP ? ICON.flag.replace("<svg", '<svg style="display:block;width:18px;height:18px"') : esc(m.num)}</span></span>
+      <span class="t"><b dir="ltr">${esc(isP ? c.project.title : m.title)}</b><small dir="ltr">${esc(isP ? t("project") : m.summary || "")}</small></span>
+      <span class="sess">${isP ? "" : esc(`${t("session")} ${m.session || ""}`)}</span></a></li>`;
+  }).join("");
+  app().innerHTML = `<div class="view wrap">
+    <section class="c-hero" style="--acc:${acc}">
+      <div class="grid"><div>
+        <span class="eyebrow">${esc(c.levelLabel || "")}</span>
+        <h1 dir="ltr" style="text-align:start">${esc(c.title)}${slug === "fundamentals-java" ? " <span style='color:var(--muted)'>(Java)</span>" : ""}</h1>
+        ${lang === "ar" && META[slug] ? `<p class="sub">${esc(META[slug].ar)} · ${esc(META[slug].arDesc)}</p>` : `<p class="sub">${esc(c.subtitle)}</p>`}
+        <div class="stats">${(c.stats || []).map(x => `<div class="stat"><small>${esc(x[0])}</small><b dir="ltr">${esc(x[1])}</b></div>`).join("")}</div>
+        <div class="actions">
+          <a class="btn btn-primary" href="${itemHref(c, nx)}">${esc(n === 0 ? t("start") : p === 100 ? t("review") : t("cont"))}</a>
+          ${n ? `<button class="btn btn-ghost" type="button" id="resetBtn">${esc(t("reset"))}</button>` : ""}
+        </div>
+      </div>
+      <div class="big-ring" style="--p:${p};--acc:${acc}"><div><div><b>${p}%</b><br><small>${esc(t("modulesDone")(n, itemIds(c).length))}</small></div></div></div></div>
+    </section>
+    <div class="c-body">
+      <div>
+        <div class="panel"><h2 class="panel-title">${esc(t("roadmap"))}</h2><ol class="timeline">${tl}</ol></div>
+      </div>
+      <aside class="side-sticky">
+        <div class="panel"><h2 class="panel-title">${esc(t("about"))}</h2>
+          <div class="article prose" style="margin-top:0;font-size:15.5px">${renderBlocks(c.intro, c)}</div>
+          ${c.edition ? `<p dir="ltr" style="margin-top:14px;color:var(--dim);font-size:13px">${esc(c.edition)}</p>` : ""}
+          <p style="margin-top:10px;color:var(--dim);font-size:13px">${esc(t("lessonsLang"))}</p>
+        </div>
+      </aside>
+    </div></div>`;
+  $("#resetBtn")?.addEventListener("click", () => {
+    if (!confirm(t("resetQ"))) return;
+    delete progress[slug]; save(PKEY, progress); toast(t("resetDone")); render();
+  });
+}
+
+async function viewModule(slug, id) {
+  const c = await getCourse(slug);
+  const ids = itemIds(c);
+  if (!ids.includes(id)) return notFound();
+  const acc = accOf(slug), isP = id === "project", m = isP ? null : c.modules[id - 1];
+  const idx = ids.indexOf(id), prev = ids[idx - 1], next = ids[idx + 1];
+  save(LKEY, { slug, id });
+  const title = isP ? c.project.title : m.title;
+  setCrumbs([{ label:t("lessons"), href:"#/" }, { label:arTitle(c), href:`#/${slug}` }, { label:isP ? t("project") : `${t("module")} ${m.num}` }]);
+  document.title = `${title} · ${c.title} | Khatwa Code`;
+  const s = doneSet(slug);
+  const sb = ids.map(x => {
+    const xp = x === "project", xm = xp ? null : c.modules[x - 1];
+    return `<li class="${s.has(x) ? "done" : ""}"><a href="${itemHref(c, x)}" ${x === id ? 'aria-current="page"' : ""}><span class="st">${s.has(x) ? ICON.check : xp ? "★" : esc(xm.num)}</span><span class="en">${esc(xp ? c.project.title : xm.title)}</span></a></li>`;
+  }).join("");
+  const blocks = isP ? c.project.blocks : m.blocks;
+  const extra = isP && c.next ? blockHTML({ t:"callout", kind:"next", html:c.next }) : "";
+  const pg = (x, cls, lbl) => x ? `<a class="${cls}" href="${itemHref(c, x)}"><small>${esc(lbl)}</small><b class="en">${esc(x === "project" ? `${t("project")}: ${c.project.title}` : `${c.modules[x - 1].num} · ${c.modules[x - 1].title}`)}</b></a>` : `<span></span>`;
+  app().innerHTML = `<div class="view wrap reader" style="--acc:${acc}">
+    <nav class="sidebar" id="sidebar" aria-label="${esc(t("toc"))}">
+      <div class="sb-head"><a href="#/${slug}" dir="ltr">${esc(c.title)}${slug === "fundamentals-java" ? " (Java)" : ""}</a>
+        <div class="bar"><i style="width:${pct(c)}%;background:${acc}"></i></div>
+        <div class="row"><span>${esc(t("progress"))}</span><span>${esc(t("modulesDone")(countDone(c), ids.length))}</span></div></div>
+      <ol class="mlist">${sb}</ol>
+    </nav>
+    <article class="article" id="article">
+      <header class="m-head" style="--acc:${acc}">
+        <span class="bignum">${isP ? "★" : esc(m.num)}</span>
+        <div class="kicker"><span>${isP ? "FINAL PROJECT" : `MODULE ${esc(m.num)}`}</span>${!isP && m.meta ? `<span style="color:var(--muted)">· ${esc(m.meta.replace(/\s+/g, " "))}</span>` : ""}</div>
+        <h1>${esc(title)}</h1>
+        ${!isP && m.summary ? `<p class="sum">${esc(m.summary)}</p>` : ""}
+        ${!isP && m.goal ? `<div class="goal">${ICON.target}<div><small>LEARNING GOAL</small>${m.goal}</div></div>` : ""}
+      </header>
+      <div class="prose">${renderBlocks(blocks, c)}${extra}</div>
+      <footer class="m-foot" dir="${lang === "ar" ? "rtl" : "ltr"}" style="font-family:var(--font)">
+        <div class="done-card" id="doneCard"></div>
+        <div class="pager">${pg(prev, "pv", (lang === "ar" ? "→ " : "← ") + t("prev"))}${pg(next, "nx", t("next") + (lang === "ar" ? " ←" : " →"))}</div>
+        <p class="kbd-hint">${esc(t("keys"))}</p>
+      </footer>
+    </article></div>`;
+  fixArrows();
+  const paintDone = () => {
+    const d = isDone(slug, id), card = $("#doneCard");
+    card.className = "done-card" + (d ? " is-done" : "");
+    card.innerHTML = d
+      ? `<div><b>${esc(t("doneMsg"))}</b><p>${esc(t("modulesDone")(countDone(c), ids.length))}</p></div><div style="display:flex;gap:10px;flex-wrap:wrap">${next ? `<a class="btn btn-primary" href="${itemHref(c, next)}">${esc(t("next"))}</a>` : ""}<button class="btn btn-undo" type="button" id="toggleDone">${esc(t("markUndo"))}</button></div>`
+      : `<div><b>${esc(t("doneQ"))}</b><p>${esc(t("doneHint"))}</p></div><button class="btn btn-done" type="button" id="toggleDone">${ICON.check} ${esc(t("markDone"))}</button>`;
+    $("#toggleDone").onclick = () => {
+      const on = !isDone(slug, id); setDone(slug, id, on);
+      if (on) { pct(c) === 100 ? (confetti(), toast(t("courseDone"))) : toast(t("toastDone")); }
+      refreshSidebar(c, id); paintDone();
+    };
+  };
+  paintDone();
+  closeToc();
+}
+function refreshSidebar(c, id) {
+  const s = doneSet(c.slug), ids = itemIds(c);
+  document.querySelectorAll(".mlist li").forEach((li, i) => {
+    const x = ids[i], d = s.has(x); li.className = d ? "done" : "";
+    li.querySelector(".st").innerHTML = d ? ICON.check : x === "project" ? "★" : esc(c.modules[x - 1].num);
+  });
+  $(".sb-head .bar i").style.width = pct(c) + "%";
+  $(".sb-head .row span:last-child").textContent = t("modulesDone")(countDone(c), ids.length);
+}
+function notFound() { app().innerHTML = `<div class="wrap empty"><p>${esc(t("notFound"))}</p><p><a class="btn btn-ghost btn-sm" href="#/">${esc(t("allCourses"))}</a></p></div>`; }
+// arrow glyphs in labels point the reading direction
+function fixArrows() { if (lang === "en") document.querySelectorAll(".ccard .go").forEach(g => g.textContent = g.textContent.replace("←", "→")); }
+
+// ---------- router ----------
+let route = [];
+async function render() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  route = parts;
+  document.body.classList.toggle("in-module", parts.length === 2);
+  $("#presentBtn").hidden = parts.length !== 2;
+  $("#tocBtn").hidden = parts.length !== 2;
+  if (parts.length !== 2) setPresent(false);
+  try {
+    if (!parts.length) await viewCatalog();
+    else if (!META[parts[0]]) notFound();
+    else if (parts.length === 1) await viewCourse(parts[0]);
+    else await viewModule(parts[0], parts[1]);
+  } catch (e) {
+    console.error(e);
+    app().innerHTML = `<div class="wrap empty"><p>${esc(t("loadErr"))}</p></div>`;
+  }
+  window.scrollTo(0, 0); onScroll();
+}
+window.addEventListener("hashchange", render);
+
+// ---------- chrome: theme, language, present, toc, zoom ----------
+function applyLang() {
+  const h = document.documentElement;
+  h.lang = lang; h.dir = lang === "ar" ? "rtl" : "ltr";
+  $("#langLabel").textContent = lang === "ar" ? "EN" : "ع";
+  $("#langBtn").setAttribute("aria-label", lang === "ar" ? "Switch to English" : "التبديل إلى العربية");
+  $("#themeBtn").setAttribute("aria-label", t("theme"));
+  $("#tocBtn").setAttribute("aria-label", t("toc"));
+  $("#footText").textContent = t("foot");
+  $("#homeLink").textContent = t("home");
+  setPresent(document.body.classList.contains("present"));
+}
+$("#langBtn").addEventListener("click", () => {
+  lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("cp-lang", lang); } catch {}
+  applyLang(); render();
+});
+$("#themeBtn").addEventListener("click", () => {
+  const h = document.documentElement;
+  const cur = h.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  const nx = cur === "light" ? "dark" : "light"; h.dataset.theme = nx;
+  try { localStorage.setItem("cp-theme", nx); } catch {}
+});
+let zoom = load("kc-zoom", 1);
+function setZoom(z) { zoom = Math.min(1.8, Math.max(.85, Math.round(z * 100) / 100)); document.body.style.setProperty("--zoom", zoom); save("kc-zoom", zoom); }
+function setPresent(on) {
+  document.body.classList.toggle("present", on);
+  const b = $("#presentBtn"); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? t("exitPresent") : t("present")); b.title = b.getAttribute("aria-label");
+  document.body.style.setProperty("--zoom", on ? zoom : 1);
+  $("#zoomIn").setAttribute("aria-label", t("zoomIn")); $("#zoomOut").setAttribute("aria-label", t("zoomOut"));
+}
+$("#presentBtn").addEventListener("click", () => setPresent(!document.body.classList.contains("present")));
+$("#zoomIn").addEventListener("click", () => setZoom(zoom + .1));
+$("#zoomOut").addEventListener("click", () => setZoom(zoom - .1));
+const closeToc = () => document.body.classList.remove("toc-open");
+$("#tocBtn").addEventListener("click", () => document.body.classList.toggle("toc-open"));
+document.addEventListener("click", e => {
+  if (document.body.classList.contains("toc-open") && !e.target.closest("#sidebar,#tocBtn")) closeToc();
+  const cp = e.target.closest("[data-copy]");
+  if (cp) {
+    const txt = cp.closest(".code").querySelector("textarea").value;
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => {
+      const ta = document.createElement("textarea"); ta.value = txt; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    }).finally(() => { cp.classList.add("ok"); cp.querySelector("span").textContent = t("copied"); setTimeout(() => { cp.classList.remove("ok"); cp.querySelector("span").textContent = t("copy"); }, 1600); });
+  }
+  const z = e.target.closest("[data-zoom]");
+  if (z) {
+    const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = `<img src="${esc(z.dataset.zoom)}" alt="">`;
+    lb.onclick = () => lb.remove(); document.body.append(lb);
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea,select,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape") { document.querySelector(".lightbox")?.remove(); closeToc(); setPresent(false); return; }
+  if (route.length !== 2) return;
+  if (e.key === "p" || e.key === "P") { setPresent(!document.body.classList.contains("present")); return; }
+  if (document.body.classList.contains("present") && (e.key === "+" || e.key === "=")) return setZoom(zoom + .1);
+  if (document.body.classList.contains("present") && (e.key === "-" || e.key === "_")) return setZoom(zoom - .1);
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    // "forward" follows the reading direction of the page chrome
+    const fwd = (e.key === "ArrowRight") === (lang !== "ar");
+    const a = document.querySelector(fwd ? ".pager a.nx" : ".pager a.pv");
+    if (a) location.hash = a.getAttribute("href");
+  }
+});
+
+// reading progress bar
+function onScroll() {
+  const h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+  $("#topProgress").style.width = (route.length === 2 && max > 0 ? 100 * h.scrollTop / max : 0) + "%";
+}
+window.addEventListener("scroll", onScroll, { passive:true });
+
+// feedback
+let toastTimer;
+function toast(msg) {
+  const el = $("#toast"); el.innerHTML = `${ICON.check}<span>${esc(msg)}</span>`; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = document.createElement("div"); box.className = "confetti";
+  const colors = ["#22d3ee", "#3b82f6", "#8b5cf6", "#34d399", "#fbbf24", "#ec4899"];
+  for (let i = 0; i < 90; i++) {
+    const p = document.createElement("i");
+    p.style.cssText = `left:${Math.random() * 100}%;background:${colors[i % colors.length]};animation-delay:${Math.random() * .6}s;animation-duration:${1.4 + Math.random()}s`;
+    box.append(p);
+  }
+  document.body.append(box); setTimeout(() => box.remove(), 3200);
+}
+
+applyLang();
+render();
+})();

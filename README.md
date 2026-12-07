@@ -122,3 +122,12 @@ Payments are recorded by the admin only, in `admin.html` (there is no payment fo
 - The Apps Script (`addPayment`, admin password required) checks the file really is a JPEG/PNG/WebP/HEIC/PDF, saves it **privately** in the Drive folder "Khatwa Code – Payment receipts", and adds a row to the **Payments** tab.
 - The Payments panel lists payments (Pending / Confirmed / Rejected), shows receipts inline, lets you confirm, reject, add notes, delete, and message the student on WhatsApp. For USD payments it shows how much of the course price is paid and what's left; the registration drawer shows each student's total.
 - After updating the script: paste `google-apps-script.gs`, run **setupPayments** once and allow Google Drive access, then Deploy → Manage deployments → ✏️ Edit → New version.
+
+## Course lessons (`/courses/`)
+
+`https://khatwacode.com/courses/` is the lesson viewer: pick a course, read it module by module, and mark each module (and the final project) as done. Progress is saved in the browser (`localStorage` key `kc-progress`), so it is per device.
+
+- `courses/index.html`, `courses/courses.css`, `courses/courses.js`: the viewer (AR/EN interface, light/dark, presentation mode with `P` and larger text, `←`/`→` to move between modules).
+- `courses/data/*.json` and `courses/img/*`: the lesson content, generated from the course .docx files.
+- To update a course after editing its .docx, re-run `scripts/convert-courses.py` (usage at the top of the file) and commit the changed `courses/data` and `courses/img`.
+- Arabic course names and descriptions shown on the cards are in `META` at the top of `courses/courses.js`.
