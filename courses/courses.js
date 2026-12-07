@@ -77,6 +77,11 @@ const PKEY = "kc-progress", LKEY = "kc-last";
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 let progress = load(PKEY, {});
+// 2026-12: an "OOP at a Glance" overview became module 1 of both OOP courses; shift progress saved before that
+if (!load("kc-mig-oop-overview", false)) {
+  for (const slug of ["oop", "oop-java"]) if (progress[slug]) progress[slug] = progress[slug].map(id => /^\d+$/.test(id) ? String(+id + 1) : id);
+  save(PKEY, progress); save("kc-mig-oop-overview", true);
+}
 const doneSet = slug => new Set(progress[slug] || []);
 const isDone = (slug, id) => doneSet(slug).has(String(id));
 function setDone(slug, id, on) {
@@ -221,7 +226,13 @@ function renderBlocks(blocks, course) {
   return out.join("");
 }
 function listHTML(b) { return `<${b.kind}>${b.items.map(x => `<li>${x}</li>`).join("")}</${b.kind}>`; }
-function blockHTML(b) {
+const PILLAR_IC = {
+  encapsulation:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  inheritance:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="3" y="16" width="6" height="5" rx="1.2"/><rect x="15" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M6 16v-4h12v4"/></svg>',
+  polymorphism:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><rect x="14" y="14" width="6" height="6" rx="1"/><path d="M12 3l3.5 6h-7z"/></svg>',
+  abstraction:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
+};
+function blockHTML(b, course) {
   switch (b.t) {
     case "p": return `<p>${b.html}</p>`;
     case "h2": return `<h2>${esc(b.text)}</h2>`;
@@ -234,6 +245,7 @@ function blockHTML(b) {
       const label = { tip:"PRO TIP", info:"GOOD TO KNOW", next:"YOUR NEXT STEP", goal:"LEARNING GOAL" }[b.kind] || "";
       return `<div class="callout ${b.kind}">${ICON[b.kind] || ICON.info}<div><small>${label}</small>${b.html}</div></div>`;
     }
+    case "pillars": return `<div class="pillars">${b.items.map(x => `<div class="pillar ${x.k}"><div class="p-top"><span class="p-ic">${PILLAR_IC[x.k] || ""}</span><div><b>${esc(x.name)}</b><small>${esc(x.tag)}</small></div></div><p>${x.text}</p><p class="p-eg"><span>e.g.</span> ${esc(x.eg)}</p>${course && x.mod ? `<a class="p-link" href="#/${course.slug}/${+x.mod}">Module ${esc(x.mod)} →</a>` : ""}</div>`).join("")}</div>`;
     case "note": return `<div class="callout note">${ICON.info}<div>${b.html}</div></div>`;
     case "cards": return `<div class="cards2">${b.cards.map(c => `<div class="panel"><h4>${esc(c.title)}</h4><ul>${c.items.map(x => `<li>${x}</li>`).join("")}</ul></div>`).join("")}</div>`;
     case "code": {
