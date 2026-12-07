@@ -391,3 +391,19 @@ body.present .zoom-ctl{display:flex}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.site-header,.sidebar,.m-foot,.top-progress{display:none!important}.reader{display:block}.bg-fx{display:none}}
+
+/* password lock */
+.lock-wrap{min-height:calc(100vh - 160px);display:grid;place-items:center;padding-block:40px}
+.lock-card{width:min(440px,100%);display:grid;gap:14px;padding:32px;border-radius:24px;border:1px solid var(--line-strong);background:rgb(var(--panel-rgb) / .8);box-shadow:0 30px 70px -40px rgb(var(--shadow-rgb) / .8);text-align:center}
+.lock-ic{justify-self:center;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:var(--grad);color:var(--on-accent)}
+.lock-ic svg{width:30px;height:30px}
+.lock-card h1{font-size:22px}
+.lock-card > p{color:var(--muted);font-size:15px}
+.lock-card .pw{display:grid;gap:6px;text-align:start;font-size:14px;font-weight:600}
+.lock-card input[type=password]{height:50px;padding-inline:14px;border-radius:12px;border:1px solid var(--line-strong);background:rgb(var(--bg-rgb) / .6);color:var(--fg);font:500 16px var(--mono)}
+.lock-card input[type=password]:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.lock-card .rem{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);justify-content:flex-start}
+.lock-card .rem input{width:18px;height:18px;accent-color:var(--cyan)}
+.lock-err{color:var(--err);font-size:14px;min-height:1.4em;margin:0}
+.lock-card .lock-foot{font-size:13.5px}
+.lock-card .lock-foot a{color:var(--cyan)}

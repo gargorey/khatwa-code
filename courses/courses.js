@@ -37,7 +37,11 @@ const T = {
     keys:"تنقّل بالأسهم ← → واضغط P لوضع العرض", goal:"هدف الوحدة", backCourse:"العودة للدورة",
     notFound:"لم يتم العثور على هذه الصفحة.", loadErr:"تعذّر تحميل الدورة. تحقق من الاتصال ثم أعد المحاولة.",
     session:"جلسة", nextStep:"خطوتك التالية", allCourses:"كل الدورات", foot:"© خطوة كود · Learn • Practice • Build",
-    theme:"تبديل الوضع الفاتح والداكن", lessonsLang:"محتوى الدروس باللغة الإنجليزية مع شرح المدرب."
+    theme:"تبديل الوضع الفاتح والداكن", lessonsLang:"محتوى الدروس باللغة الإنجليزية مع شرح المدرب.",
+    lockTitle:"الدروس خاصة بطلاب خطوة كود", lockSub:"أدخل كلمة المرور التي أرسلها لك المدرب لفتح الدروس.",
+    pw:"كلمة المرور", remember:"تذكّرني على هذا الجهاز", unlock:"افتح الدروس", checking:"جارٍ التحقق…",
+    wrongPw:"كلمة المرور غير صحيحة.", logout:"قفل الدروس", noPw:"ليس لديك كلمة مرور؟ تواصل معنا وسجّل في الدورة.",
+    noCrypto:"المتصفح لا يدعم فتح الدروس. استخدم نسخة حديثة من Chrome أو Safari."
   },
   en: {
     home:"Home", lessons:"Lessons", catTitle:"Khatwa Code lessons",
@@ -55,7 +59,11 @@ const T = {
     keys:"Use ← → to move between modules, P for presentation mode", goal:"Learning goal", backCourse:"Back to course",
     notFound:"Page not found.", loadErr:"Could not load the course. Check your connection and try again.",
     session:"Session", nextStep:"Your next step", allCourses:"All courses", foot:"© Khatwa Code · Learn • Practice • Build",
-    theme:"Toggle light and dark mode", lessonsLang:"Lesson content is in English, explained by the instructor."
+    theme:"Toggle light and dark mode", lessonsLang:"Lesson content is in English, explained by the instructor.",
+    lockTitle:"Lessons are for Khatwa Code students", lockSub:"Enter the password your instructor sent you to open the lessons.",
+    pw:"Password", remember:"Remember me on this device", unlock:"Open lessons", checking:"Checking…",
+    wrongPw:"Wrong password.", logout:"Lock lessons", noPw:"No password? Contact us and enrol in a course.",
+    noCrypto:"This browser can't open the lessons. Use a recent Chrome or Safari."
   }
 };
 let lang = "ar";
@@ -77,10 +85,55 @@ const itemIds = c => [...c.modules.map((_, i) => String(i + 1)), ...(c.project ?
 const countDone = c => { const s = doneSet(c.slug); return itemIds(c).filter(id => s.has(id)).length; };
 const pct = c => Math.round(100 * countDone(c) / itemIds(c).length);
 
+// ---------- password lock: content is AES-GCM encrypted, key = PBKDF2(password) (see scripts/encrypt-courses.py) ----------
+const KKEY = "kc-key";
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const unb64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+let lockInfo = null, aesKey = null;
+const getLock = async () => lockInfo ||= await fetch("lock.json", { cache:"no-cache" }).then(r => { if (!r.ok) throw 0; return r.json(); });
+async function decryptBuf(buf, key = aesKey) {
+  const u = new Uint8Array(buf);
+  return crypto.subtle.decrypt({ name:"AES-GCM", iv:u.slice(0, 12) }, key, u.slice(12));
+}
+async function keyWorks(key) {
+  try { const out = await decryptBuf(b64((await getLock()).check), key); return new TextDecoder().decode(out) === "khatwa-code-lessons"; }
+  catch { return false; }
+}
+const importRaw = raw => crypto.subtle.importKey("raw", raw, "AES-GCM", true, ["decrypt"]);
+async function restoreKey() { // a key saved on this device from an earlier unlock
+  const saved = (() => { try { return localStorage.getItem(KKEY) || sessionStorage.getItem(KKEY); } catch { return null; } })();
+  if (!saved || !window.crypto?.subtle) return false;
+  try { const k = await importRaw(b64(saved)); if (await keyWorks(k)) { aesKey = k; return true; } } catch {}
+  forgetKey(); return false; // password was changed
+}
+async function unlockWith(password, remember) {
+  const L = await getLock();
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  const k = await crypto.subtle.deriveKey({ name:"PBKDF2", hash:"SHA-256", salt:b64(L.salt), iterations:L.iter }, base, { name:"AES-GCM", length:256 }, true, ["decrypt"]);
+  if (!(await keyWorks(k))) return false;
+  aesKey = k;
+  const raw = unb64(await crypto.subtle.exportKey("raw", k));
+  try { (remember ? localStorage : sessionStorage).setItem(KKEY, raw); } catch {}
+  return true;
+}
+function forgetKey() { aesKey = null; try { localStorage.removeItem(KKEY); sessionStorage.removeItem(KKEY); } catch {} }
+
 // ---------- data ----------
-let catalog = null; const cache = {};
-const getCatalog = async () => catalog ||= await fetch("data/catalog.json").then(r => { if (!r.ok) throw 0; return r.json(); });
-const getCourse = async slug => cache[slug] ||= await fetch(`data/${slug}.json`).then(r => { if (!r.ok) throw 0; return r.json(); });
+let catalog = null; const cache = {}, imgUrls = {};
+const fetchEnc = path => fetch(path).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => decryptBuf(b));
+const fetchJSON = async path => JSON.parse(new TextDecoder().decode(await fetchEnc(path)));
+const getCatalog = async () => catalog ||= await fetchJSON("data/catalog.enc");
+const getCourse = async slug => cache[slug] ||= await fetchJSON(`data/${slug}.enc`);
+const encPath = src => src.replace(/\.webp$/, ".enc");
+async function imgUrl(src) {
+  return imgUrls[src] ||= URL.createObjectURL(new Blob([await fetchEnc(encPath(src))], { type:"image/webp" }));
+}
+// screenshots are encrypted too: decrypt the ones on screen after each render
+function hydrateImages() {
+  document.querySelectorAll("img[data-src]").forEach(async img => {
+    try { img.src = await imgUrl(img.dataset.src); img.removeAttribute("data-src"); } catch (e) { console.error(e); }
+  });
+}
 // catalog entries only list module titles; give them the same shape helpers expect
 const shell = c => ({ slug:c.slug, modules:c.modules, project:c.project });
 
@@ -188,7 +241,7 @@ function blockHTML(b) {
     }
     case "img": {
       const cap = b.cap ? b.cap.replace(/<\/?em>/g, "") : "";
-      return `<figure class="fig"><button type="button" data-zoom="${esc(b.src)}" aria-label="${esc(cap.replace(/<[^>]+>/g, "") || "image")}" style="width:min(100%,${Math.round(b.w / 1.6)}px)"><img src="${esc(b.src)}" width="${b.w}" height="${b.h}" alt="${esc(cap.replace(/<[^>]+>/g, ""))}" loading="lazy" decoding="async"></button>${cap ? `<figcaption>${cap}</figcaption>` : ""}</figure>`;
+      return `<figure class="fig"><button type="button" data-zoom="${esc(b.src)}" aria-label="${esc(cap.replace(/<[^>]+>/g, "") || "image")}" style="width:min(100%,${Math.round(b.w / 1.6)}px)"><img data-src="${esc(b.src)}" width="${b.w}" height="${b.h}" alt="${esc(cap.replace(/<[^>]+>/g, ""))}" loading="lazy" decoding="async"></button>${cap ? `<figcaption>${cap}</figcaption>` : ""}</figure>`;
     }
     default: return "";
   }
@@ -347,6 +400,31 @@ function refreshSidebar(c, id) {
   $(".sb-head .bar i").style.width = pct(c) + "%";
   $(".sb-head .row span:last-child").textContent = t("modulesDone")(countDone(c), ids.length);
 }
+function viewLock(err) {
+  setCrumbs([{ label:t("home"), href:"/" }, { label:t("lessons") }]);
+  document.title = `${t("lessons")} | Khatwa Code`;
+  app().innerHTML = `<div class="view wrap lock-wrap"><form class="lock-card" id="lockForm" autocomplete="on">
+    <div class="lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+    <h1>${esc(t("lockTitle"))}</h1><p>${esc(t("lockSub"))}</p>
+    <input type="text" name="username" value="Khatwa Code" autocomplete="username" hidden>
+    <label class="pw"><span>${esc(t("pw"))}</span><input id="pwInput" type="password" name="password" autocomplete="current-password" required dir="ltr"></label>
+    <label class="rem"><input type="checkbox" id="remember" checked> ${esc(t("remember"))}</label>
+    <p class="lock-err" id="lockErr" role="alert">${err ? esc(err) : ""}</p>
+    <button class="btn btn-primary" type="submit" id="unlockBtn">${esc(t("unlock"))}</button>
+    <p class="lock-foot"><a href="/#contact">${esc(t("noPw"))}</a></p></form></div>`;
+  const f = $("#lockForm");
+  setTimeout(() => $("#pwInput").focus(), 50);
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!window.crypto?.subtle) { $("#lockErr").textContent = t("noCrypto"); return; }
+    const btn = $("#unlockBtn"); btn.disabled = true; btn.textContent = t("checking");
+    let ok = false;
+    try { ok = await unlockWith($("#pwInput").value, $("#remember").checked); } catch (er) { console.error(er); }
+    if (ok) { render(); return; }
+    btn.disabled = false; btn.textContent = t("unlock");
+    $("#lockErr").textContent = t("wrongPw"); $("#pwInput").select();
+  });
+}
 function notFound() { app().innerHTML = `<div class="wrap empty"><p>${esc(t("notFound"))}</p><p><a class="btn btn-ghost btn-sm" href="#/">${esc(t("allCourses"))}</a></p></div>`; }
 // arrow glyphs in labels point the reading direction
 function fixArrows() { if (lang === "en") document.querySelectorAll(".ccard .go").forEach(g => g.textContent = g.textContent.replace("←", "→")); }
@@ -360,6 +438,11 @@ async function render() {
   $("#presentBtn").hidden = parts.length !== 2;
   $("#tocBtn").hidden = parts.length !== 2;
   if (parts.length !== 2) setPresent(false);
+  if (!aesKey && !(await restoreKey())) {
+    $("#presentBtn").hidden = $("#tocBtn").hidden = $("#lockBtn").hidden = true;
+    viewLock(); window.scrollTo(0, 0); onScroll(); return;
+  }
+  $("#lockBtn").hidden = false;
   try {
     if (!parts.length) await viewCatalog();
     else if (!META[parts[0]]) notFound();
@@ -369,9 +452,11 @@ async function render() {
     console.error(e);
     app().innerHTML = `<div class="wrap empty"><p>${esc(t("loadErr"))}</p></div>`;
   }
+  hydrateImages();
   window.scrollTo(0, 0); onScroll();
 }
 window.addEventListener("hashchange", render);
+$("#lockBtn").addEventListener("click", () => { forgetKey(); catalog = null; for (const k in cache) delete cache[k]; render(); });
 
 // ---------- chrome: theme, language, present, toc, zoom ----------
 function applyLang() {
@@ -381,6 +466,7 @@ function applyLang() {
   $("#langBtn").setAttribute("aria-label", lang === "ar" ? "Switch to English" : "التبديل إلى العربية");
   $("#themeBtn").setAttribute("aria-label", t("theme"));
   $("#tocBtn").setAttribute("aria-label", t("toc"));
+  $("#lockBtn").setAttribute("aria-label", t("logout")); $("#lockBtn").title = t("logout");
   $("#footText").textContent = t("foot");
   $("#homeLink").textContent = t("home");
   setPresent(document.body.classList.contains("present"));
@@ -419,7 +505,7 @@ document.addEventListener("click", e => {
   }
   const z = e.target.closest("[data-zoom]");
   if (z) {
-    const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = `<img src="${esc(z.dataset.zoom)}" alt="">`;
+    const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = `<img src="${esc(imgUrls[z.dataset.zoom] || "")}" alt="">`;
     lb.onclick = () => lb.remove(); document.body.append(lb);
   }
 });

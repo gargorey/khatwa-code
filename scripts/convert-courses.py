@@ -1,7 +1,8 @@
 """Convert the Khatwa Code course .docx files into the JSON + images used by /courses/.
 
 Usage (from the repo root):
-  python3 scripts/convert-courses.py courses fundamentals=01-Programming-Fundamentals.docx fundamentals-java=01-Programming-Fundamentals-Java.docx oop=02-OOP-in-Programming.docx flutter-beginner=03-Flutter-Beginner.docx flutter-advanced=04-Flutter-Advanced.docx
+  python3 scripts/convert-courses.py PLAIN_DIR fundamentals=01-Programming-Fundamentals.docx fundamentals-java=01-Programming-Fundamentals-Java.docx oop=02-OOP-in-Programming.docx flutter-beginner=03-Flutter-Beginner.docx flutter-advanced=04-Flutter-Advanced.docx
+Writes PLAIN_DIR/data/*.json and PLAIN_DIR/img/. Keep PLAIN_DIR outside the repo, then run encrypt-courses.py.
 Needs: pip install python-docx pillow
 """
 import sys, os, re, json, io, html
