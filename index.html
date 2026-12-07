@@ -792,6 +792,7 @@ dialog[open]{animation:rise .3s both}
           <div class="field"><label for="f-phone"><span data-i18n="fPhone">رقم الجوال / واتساب</span> <span class="req">*</span></label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+966 5x xxx xxxx" required><span class="err" id="e-phone"></span></div>
           <div class="field full"><label for="f-email"><span data-i18n="fEmail">البريد الإلكتروني</span> <span class="req">*</span></label><input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required><span class="err" id="e-email"></span></div>
           <div class="field full cfield"><span class="flabel" id="f-course-lbl"><span data-i18n="fCourses">الدورات المطلوبة</span> <span class="req">*</span> <small data-i18n="fCoursesHint">يمكنك اختيار أكثر من دورة</small></span><div class="cpick" id="f-pick" role="group" aria-labelledby="f-course-lbl"></div><input type="hidden" id="f-course" name="course"><span class="err" id="e-course"></span></div>
+          <div class="field full" id="f-flang-field" hidden><label for="f-flang" data-i18n="fFlang">لغة دورة أساسيات البرمجة</label><select id="f-flang" name="flang"><option value="dart">Dart</option><option value="java">Java</option></select><span class="hint" data-i18n="fFlangHint">نفس المحتوى بلغتين: اختر Dart إن كنت تنوي إكمال مسار Flutter، أو Java إن كنت تفضّلها.</span></div>
           <div class="field full"><label for="f-plan"><span data-i18n="fPlan">طريقة الدفع</span> <span class="req">*</span></label><select id="f-plan" name="plan" required></select><span class="err" id="e-plan"></span><span class="hint" data-i18n="fPlanHint">اختر التقسيط إن أردت دفع الرسوم على قسطين متساويين، وسنتواصل معك لتحديد موعد كل قسط.</span></div>
           <div class="field full"><label for="f-msg" data-i18n="fMsg">رسالتك (اختياري)</label><textarea id="f-msg" name="message" data-i18n-ph="fMsgPh" placeholder="أخبرنا بهدفك من التعلّم أو أي سؤال لديك"></textarea></div>
           <div class="form-foot">
@@ -860,9 +861,9 @@ const COURSES = [
   { id:"fundamentals", lv:"beg", track:"Foundations",
     title:{ar:"أساسيات البرمجة", en:"Programming Fundamentals"},
     level:{ar:"مبتدئ", en:"Beginner"},
-    short:{ar:"التفكير المنطقي والخوارزميات وأساسيات أي لغة.", en:"Logical thinking, algorithms and the basics of any language."},
-    overview:{ar:"نقطة البداية لكل من يدخل عالم البرمجة. تتعلّم كيف تفكّر كمبرمج، وتحوّل المشكلة إلى خطوات واضحة، ثم تكتبها كوداً يعمل.",
-              en:"The starting point for anyone new to programming. Learn to think like a developer, break a problem into clear steps, and turn them into working code."},
+    short:{ar:"التفكير المنطقي والخوارزميات وأساسيات البرمجة، بلغة Dart أو Java حسب اختيارك.", en:"Logical thinking, algorithms and programming basics, in Dart or Java (your choice)."},
+    overview:{ar:"نقطة البداية لكل من يدخل عالم البرمجة. تتعلّم كيف تفكّر كمبرمج، وتحوّل المشكلة إلى خطوات واضحة، ثم تكتبها كوداً يعمل. الدورة متوفرة بلغتين: Dart (الأنسب لمن سيكمل مسار Flutter) أو Java، وتختار اللغة عند التسجيل.",
+              en:"The starting point for anyone new to programming. Learn to think like a developer, break a problem into clear steps, and turn them into working code. Available in two languages: Dart (best if you continue to Flutter) or Java; you choose when you register."},
     topics:[["المنطق والخوارزميات","Logic & Algorithms"],["المتغيرات","Variables"],["أنواع البيانات","Data Types"],["العوامل","Operators"],["الشروط","Conditions"],["الحلقات","Loops"],["المصفوفات","Arrays"],["الدوال","Functions"],["حل المشكلات","Problem Solving"]],
     project:{ar:"مشروع Console صغير يجمع كل ما تعلّمته في الدورة.", en:"A small console project that brings together everything from the course."},
     duration:{ar:"",en:""}, price:null, startDate:{ar:"",en:""}, availability:{ar:"",en:""} },
@@ -1017,7 +1018,7 @@ const EN = {
   waTitle:"Fastest: WhatsApp", waLead:"Tap to chat now, or copy the number.", copy:"Copy number", waBtn:"Chat on WhatsApp",
   formTitle:"Enquiry & registration form", demo:"Demo form",
   fName:"Full name", fPhone:"Mobile / WhatsApp", fEmail:"Email", fCourse:"Course", fLevel:"Your current level", fMsg:"Message (optional)",
-  fPlan:"Payment", fPlanHint:"Choose installments to pay the fee in two equal parts. We'll contact you to agree when each one is due.",
+  fPlan:"Payment", fFlang:"Programming Fundamentals language", fFlangHint:"Same content in two languages: pick Dart if you plan to continue to Flutter, or Java if you prefer it.", fPlanHint:"Choose installments to pay the fee in two equal parts. We'll contact you to agree when each one is due.",
   fMsgPh:"Tell us your goal or any question you have", submit:"Send request",
   fCourses:"Courses", fCoursesHint:"You can choose more than one"
 };
@@ -1232,6 +1233,7 @@ function renderPick(prefix, withUnsure){
 function setPick(prefix, ids, withUnsure){
   const hidden = $("#" + prefix + "-course");
   hidden.value = ids.join(",");
+  if (prefix === "f" && typeof syncFlang === "function") syncFlang();
   $("#" + prefix + "-pick").querySelectorAll("input").forEach(x => x.checked = ids.includes(x.value));
   paintTotal(prefix);
 }
@@ -1329,10 +1331,15 @@ Object.keys(rules).forEach(n => {
   form.elements[n].addEventListener("blur", () => { if (form.elements[n].value) check(n); });
   form.elements[n].addEventListener("input", () => { if (form.elements[n].closest(".field").classList.contains("invalid")) check(n); });
 });
+/* Programming Fundamentals comes in Dart or Java: ask which only when it is selected (alone or via the diploma) */
+function fundamentalsPicked(v){ const ids = pickIds(v); return ids.includes("fundamentals") || ids.includes(DIPLOMA.id); }
+function syncFlang(){ $("#f-flang-field").hidden = !fundamentalsPicked($("#f-course").value); }
+$("#f-pick").addEventListener("pick", syncFlang);
+function flangNote(d){ return fundamentalsPicked(d.course) && d.flang === "java" ? "أساسيات البرمجة بلغة Java | Fundamentals in Java" : ""; }
 $("#f-pick").addEventListener("pick", () => { if ($("#f-pick").closest(".field").classList.contains("invalid")) check("course"); });
 function summary(d){
   return [t("sumHead"), `${t("sumName")}: ${d.name}`, `${t("sumPhone")}: ${d.phone}`, `${t("sumEmail")}: ${d.email}`,
-    `${t("sumCourse")}: ${pickText(d.course)}`, `${t("sumPlan")}: ${t("plans")[+d.plan - 1] || ""}`,
+    `${t("sumCourse")}: ${pickText(d.course)}${flangNote(d) ? " · " + flangNote(d) : ""}`, `${t("sumPlan")}: ${t("plans")[+d.plan - 1] || ""}`,
     d.message ? `${t("sumMsg")}: ${d.message}` : ""].filter(Boolean).join("\n");
 }
 form.addEventListener("submit", async e => {
@@ -1347,7 +1354,7 @@ form.addEventListener("submit", async e => {
   const btn = $("#submitBtn"), label = btn.textContent; btn.disabled = true; btn.textContent = t("sending");
   try {
     const row = { name:data.name, phone:data.phone, email:data.email,
-      course: pickLabel(data.course) || UI.ar.unsure,
+      course: (pickLabel(data.course) || UI.ar.unsure) + (flangNote(data) ? " · " + flangNote(data) : ""),
       level: "", message:data.message || "", lang, page:location.href,
       plan: data.plan === "2" ? "بالتقسيط | Installments" : "دفعة واحدة | Pay in full" };
     /* text/plain body keeps this a "simple" request, which Google Apps Script accepts without a CORS preflight */
