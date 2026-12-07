@@ -107,8 +107,8 @@ function nextItem(c) { // first not-done item, else first
 
 // ---------- syntax highlighting (small, dependency free) ----------
 const KW = {
-  dart:"abstract as assert async await base break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for Function get hide if implements import in interface is late library mixin new null of on operator part required rethrow return sealed set show static super switch sync this throw true try typedef var void when while with yield",
-  java:"abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws transient true false try var void volatile while record",
+  dart:"int double num bool abstract as assert async await base break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for Function get hide if implements import in interface is late library mixin new null of on operator part required rethrow return sealed set show static super switch sync this throw true try typedef var void when while with yield",
+  java:"String abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws transient true false try var void volatile while record",
   bash:"cd ls mkdir echo export sudo if then fi for do done in flutter dart git npm brew pub run create build test analyze doctor"
 };
 const KWS = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, new Set(v.split(" "))]));
@@ -188,7 +188,7 @@ function blockHTML(b) {
     }
     case "img": {
       const cap = b.cap ? b.cap.replace(/<\/?em>/g, "") : "";
-      return `<figure class="fig"><button type="button" data-zoom="${esc(b.src)}" aria-label="${esc(cap || "image")}"><img src="${esc(b.src)}" width="${b.w}" height="${b.h}" alt="${esc(cap.replace(/<[^>]+>/g, ""))}" loading="lazy" decoding="async" style="max-width:min(100%,${Math.round(b.w / 1.6)}px)"></button>${cap ? `<figcaption>${cap}</figcaption>` : ""}</figure>`;
+      return `<figure class="fig"><button type="button" data-zoom="${esc(b.src)}" aria-label="${esc(cap.replace(/<[^>]+>/g, "") || "image")}" style="width:min(100%,${Math.round(b.w / 1.6)}px)"><img src="${esc(b.src)}" width="${b.w}" height="${b.h}" alt="${esc(cap.replace(/<[^>]+>/g, ""))}" loading="lazy" decoding="async"></button>${cap ? `<figcaption>${cap}</figcaption>` : ""}</figure>`;
     }
     default: return "";
   }

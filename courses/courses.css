@@ -316,7 +316,7 @@ main{min-height:calc(100vh - 68px)}
 /* figures */
 .fig{margin:0;display:grid;gap:8px;justify-items:center}
 .fig button{padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0b1222;cursor:zoom-in;max-width:100%}
-.fig img{width:auto;max-width:100%;height:auto}
+.fig img{width:100%;height:auto}
 .fig figcaption{font-size:.86em;color:var(--muted);text-align:center;display:flex;gap:6px;align-items:center}
 .fig figcaption::before{content:"▲";font-size:.7em;color:var(--cyan)}
 .lightbox{position:fixed;inset:0;z-index:90;background:var(--scrim);display:grid;place-items:center;padding:24px;backdrop-filter:blur(6px);cursor:zoom-out}
