@@ -128,6 +128,6 @@ Payments are recorded by the admin only, in `admin.html` (there is no payment fo
 `https://khatwacode.com/courses/` is the lesson viewer: pick a course, read it module by module, and mark each module (and the final project) as done. Progress is saved in the browser (`localStorage` key `kc-progress`), so it is per device.
 
 - `courses/index.html`, `courses/courses.css`, `courses/courses.js`: the viewer (AR/EN interface, light/dark, presentation mode with `P` and larger text, `←`/`→` to move between modules).
-- `courses/data/*.json` and `courses/img/*`: the lesson content, generated from the course .docx files.
-- To update a course after editing its .docx, re-run `scripts/convert-courses.py` (usage at the top of the file) and commit the changed `courses/data` and `courses/img`.
+- **Password lock:** the lessons and screenshots are committed only in encrypted form (`courses/data/*.enc`, `courses/img/**/*.enc`, AES-256-GCM with a key derived from the password by PBKDF2, settings in `courses/lock.json`). The page asks for the password and decrypts in the browser; "Remember me" keeps the key on that device. The lock button in the header forgets it.
+- **Updating content or changing the password:** keep the plain content outside the repo. Run `scripts/convert-courses.py PLAIN_DIR ...` on the .docx files, then `scripts/encrypt-courses.py PLAIN_DIR courses 'PASSWORD'`, and commit `courses/`. A new password logs everyone out until they enter it.
 - Arabic course names and descriptions shown on the cards are in `META` at the top of `courses/courses.js`.
