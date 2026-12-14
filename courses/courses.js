@@ -40,9 +40,13 @@ const T = {
     notFound:"لم يتم العثور على هذه الصفحة.", loadErr:"تعذّر تحميل الدورة. تحقق من الاتصال ثم أعد المحاولة.",
     session:"جلسة", nextStep:"خطوتك التالية", allCourses:"كل الدورات", foot:"© خطوة كود · Learn • Practice • Build",
     theme:"تبديل الوضع الفاتح والداكن", lessonsLang:"محتوى الدروس باللغة الإنجليزية مع شرح المدرب.",
-    lockTitle:"الدروس خاصة بطلاب خطوة كود", lockSub:"أدخل كلمة المرور التي أرسلها لك المدرب لفتح الدروس.",
+    lockTitle:"الدروس خاصة بطلاب خطوة كود", lockSub:"أدخل كلمة المرور الخاصة بك التي أرسلها لك المدرب، وستظهر لك الدورات المسجّل فيها.",
     pw:"كلمة المرور", remember:"تذكّرني على هذا الجهاز", unlock:"افتح الدروس", checking:"جارٍ التحقق…",
-    wrongPw:"كلمة المرور غير صحيحة.", logout:"قفل الدروس", noPw:"ليس لديك كلمة مرور؟ تواصل معنا وسجّل في الدورة.",
+    wrongPw:"كلمة المرور غير صحيحة. تأكد منها كما وصلتك (مثل K7QM-2XRD-HN4P).", logout:"تسجيل الخروج", noPw:"ليس لديك كلمة مرور؟ تواصل معنا وسجّل في الدورة.",
+    revokedPw:"تم إيقاف كلمة المرور هذه. تواصل مع المدرب.", changedPw:"تم تغيير كلمة المرور الخاصة بك. أدخل كلمة المرور الجديدة التي أرسلها لك المدرب.",
+    notReady:"الدروس غير متاحة الآن. حاول لاحقًا أو تواصل مع المدرب.", busy:"محاولات كثيرة الآن. انتظر دقيقة ثم حاول مجددًا.",
+    netErr:"تعذّر الاتصال. تحقق من الإنترنت ثم حاول مجددًا.", hello:n=>`أهلًا ${n} 👋`, noAccess:"هذه الدورة غير مضافة لحسابك. تواصل مع المدرب إذا كنت مسجّلًا فيها.",
+    noCourses:"لا توجد دورات مضافة لحسابك بعد. تواصل مع المدرب.",
     noCrypto:"المتصفح لا يدعم فتح الدروس. استخدم نسخة حديثة من Chrome أو Safari."
   },
   en: {
@@ -62,9 +66,13 @@ const T = {
     notFound:"Page not found.", loadErr:"Could not load the course. Check your connection and try again.",
     session:"Session", nextStep:"Your next step", allCourses:"All courses", foot:"© Khatwa Code · Learn • Practice • Build",
     theme:"Toggle light and dark mode", lessonsLang:"Lesson content is in English, explained by the instructor.",
-    lockTitle:"Lessons are for Khatwa Code students", lockSub:"Enter the password your instructor sent you to open the lessons.",
+    lockTitle:"Lessons are for Khatwa Code students", lockSub:"Enter your own password from your instructor to see the courses you're enrolled in.",
     pw:"Password", remember:"Remember me on this device", unlock:"Open lessons", checking:"Checking…",
-    wrongPw:"Wrong password.", logout:"Lock lessons", noPw:"No password? Contact us and enrol in a course.",
+    wrongPw:"Wrong password. Type it exactly as you received it (like K7QM-2XRD-HN4P).", logout:"Sign out", noPw:"No password? Contact us and enrol in a course.",
+    revokedPw:"This password has been switched off. Please contact your instructor.", changedPw:"Your password was changed. Enter the new password your instructor sent you.",
+    notReady:"The lessons aren't available right now. Try again later or contact your instructor.", busy:"Too many attempts right now. Wait a minute and try again.",
+    netErr:"Couldn't connect. Check your internet and try again.", hello:n=>`Hi ${n} 👋`, noAccess:"This course isn't on your account. Contact your instructor if you're enrolled in it.",
+    noCourses:"No courses have been added to your account yet. Please contact your instructor.",
     noCrypto:"This browser can't open the lessons. Use a recent Chrome or Safari."
   }
 };
@@ -92,44 +100,76 @@ const itemIds = c => [...c.modules.map((_, i) => String(i + 1)), ...(c.project ?
 const countDone = c => { const s = doneSet(c.slug); return itemIds(c).filter(id => s.has(id)).length; };
 const pct = c => Math.round(100 * countDone(c) / itemIds(c).length);
 
-// ---------- password lock: content is AES-GCM encrypted, key = PBKDF2(password) (see scripts/encrypt-courses.py) ----------
-const KKEY = "kc-key";
+// ---------- student sign-in: every student has their own password and sees only their courses ----------
+// Each course is AES-GCM encrypted with its own key (scripts/encrypt-courses.py). The Apps Script checks the
+// student's password and answers with the keys of their courses only, plus a token so this device stays signed in.
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbyld-CfvEznOLJD3baEtek_lBwtDEVvu8JE36Q0VzR_4lgi_oLBVUeQ6bobxzbndXCW/exec";   // same as SITE.googleSheetUrl in index.html
+const SKEY = "kc-session";
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const unb64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
-let lockInfo = null, aesKey = null;
+try { localStorage.removeItem("kc-key"); sessionStorage.removeItem("kc-key"); } catch {}   // the old shared-password key
+let session = (() => { try { return JSON.parse(localStorage.getItem(SKEY) || sessionStorage.getItem(SKEY)) || null; } catch { return null; } })();
+if (session && !(session.token && session.keys && Array.isArray(session.courses))) session = null;
+let keyCache = {}, lockInfo = null;
 const getLock = async () => lockInfo ||= await fetch("lock.json", { cache:"no-cache" }).then(r => { if (!r.ok) throw 0; return r.json(); });
-async function decryptBuf(buf, key = aesKey) {
-  const u = new Uint8Array(buf);
-  return crypto.subtle.decrypt({ name:"AES-GCM", iv:u.slice(0, 12) }, key, u.slice(12));
+const allowed = slug => !!session && session.courses.includes(slug);
+async function keyFor(slug) {
+  const k = session?.keys?.[slug];
+  if (!k) throw Object.assign(new Error("no access"), { code:"no_access" });
+  return keyCache[slug] ||= crypto.subtle.importKey("raw", b64(k), "AES-GCM", false, ["decrypt"]);
 }
-async function keyWorks(key) {
-  try { const out = await decryptBuf(b64((await getLock()).check), key); return new TextDecoder().decode(out) === "khatwa-code-lessons"; }
+async function decryptBuf(buf, slug) {
+  const u = new Uint8Array(buf);
+  return crypto.subtle.decrypt({ name:"AES-GCM", iv:u.slice(0, 12) }, await keyFor(slug), u.slice(12));
+}
+// Do the keys from the script open this site's files? (No = COURSE_KEY in Apps Script doesn't match the encrypted files.)
+async function keysWork() {
+  try { const L = await getLock(); return new TextDecoder().decode(await decryptBuf(b64(L.check.catalog), "catalog")) === "khatwa-code-lessons"; }
   catch { return false; }
 }
-const importRaw = raw => crypto.subtle.importKey("raw", raw, "AES-GCM", true, ["decrypt"]);
-async function restoreKey() { // a key saved on this device from an earlier unlock
-  const saved = (() => { try { return localStorage.getItem(KKEY) || sessionStorage.getItem(KKEY); } catch { return null; } })();
-  if (!saved || !window.crypto?.subtle) return false;
-  try { const k = await importRaw(b64(saved)); if (await keyWorks(k)) { aesKey = k; return true; } } catch {}
-  forgetKey(); return false; // password was changed
+async function callScript(body) {
+  const res = await fetch(ENDPOINT, { method:"POST", body:JSON.stringify({ type:"courses", ...body }) });   // text/plain: no CORS preflight
+  return res.json();
 }
-async function unlockWith(password, remember) {
-  const L = await getLock();
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-  const k = await crypto.subtle.deriveKey({ name:"PBKDF2", hash:"SHA-256", salt:b64(L.salt), iterations:L.iter }, base, { name:"AES-GCM", length:256 }, true, ["decrypt"]);
-  if (!(await keyWorks(k))) return false;
-  aesKey = k;
-  const raw = unb64(await crypto.subtle.exportKey("raw", k));
-  try { (remember ? localStorage : sessionStorage).setItem(KKEY, raw); } catch {}
-  return true;
+function setSession(out, remember) {
+  session = { token:out.token, name:out.name || "", courses:out.courses || [], keys:out.keys || {} };
+  keyCache = {}; catalog = null; for (const k in cache) delete cache[k];
+  try { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); (remember ? localStorage : sessionStorage).setItem(SKEY, JSON.stringify(session)); } catch {}
 }
-function forgetKey() { aesKey = null; try { localStorage.removeItem(KKEY); sessionStorage.removeItem(KKEY); } catch {} }
+function signOut() {
+  session = null; keyCache = {}; catalog = null; for (const k in cache) delete cache[k];
+  try { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); } catch {}
+}
+async function signIn(password, remember) {
+  let out;
+  try { out = await callScript({ password }); } catch { return t("netErr"); }
+  if (out.result !== "success") return t({ wrong_password:"wrongPw", revoked:"revokedPw", not_configured:"notReady", busy:"busy" }[out.error] || "netErr");
+  const keep = session; setSession(out, remember);
+  if (!(await keysWork())) { session = keep; signOut(); return t("notReady"); }
+  return "";
+}
+// A device that signed in before: open right away from the saved keys, then ask the script whether the password
+// still works (reset, revoked or courses changed in the dashboard). Offline = keep the saved keys.
+let recheckMsg = "";
+async function recheck() {
+  if (!session) return;
+  let out;
+  try { out = await callScript({ token:session.token }); } catch { return; }
+  if (out.result === "success") {
+    const before = JSON.stringify(session.courses);
+    const remember = (() => { try { return !!localStorage.getItem(SKEY); } catch { return true; } })();
+    setSession(out, remember);
+    if (JSON.stringify(session.courses) !== before) render();
+  } else if (["revoked", "signed_out"].includes(out.error)) {
+    signOut(); recheckMsg = t(out.error === "revoked" ? "revokedPw" : "changedPw"); render();
+  }
+}
 
 // ---------- data ----------
 let catalog = null; const cache = {}, imgUrls = {};
-const fetchEnc = path => fetch(path).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => decryptBuf(b));
+const slugOfPath = path => (path.match(/^data\/([\w-]+)\.enc$/) || path.match(/^img\/([\w-]+)\//) || [])[1];
+const fetchEnc = path => fetch(path).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => decryptBuf(b, slugOfPath(path)));
 const fetchJSON = async path => JSON.parse(new TextDecoder().decode(await fetchEnc(path)));
-const getCatalog = async () => catalog ||= await fetchJSON("data/catalog.enc");
+const getCatalog = async () => catalog ||= (await fetchJSON("data/catalog.enc")).filter(c => allowed(c.slug));
 const getCourse = async slug => cache[slug] ||= await fetchJSON(`data/${slug}.enc`);
 const encPath = src => src.replace(/\.webp$/, ".enc");
 async function imgUrl(src) {
@@ -274,6 +314,7 @@ async function viewCatalog() {
   const cat = await getCatalog();
   setCrumbs([{ label:t("home"), href:"/" }, { label:t("lessons") }]);
   document.title = `${t("lessons")} | Khatwa Code`;
+  if (!cat.length) { app().innerHTML = `<div class="wrap empty"><p>${esc(t("noCourses"))}</p></div>`; return; }
   const total = cat.reduce((a, c) => a + itemIds(shell(c)).length, 0);
   const done = cat.reduce((a, c) => a + countDone(shell(c)), 0);
   const last = load(LKEY, null);
@@ -282,7 +323,7 @@ async function viewCatalog() {
     <section class="cat-hero">
       <span class="eyebrow">Learn • Practice • Build</span>
       <h1>${esc(t("catTitle"))}</h1>
-      <p>${esc(t("catSub"))}</p>
+      <p>${session?.name ? `<b>${esc(t("hello")(session.name.split(/\s+/)[0]))}</b> ` : ""}${esc(t("catSub"))}</p>
       <div class="overall">
         <div><small>${esc(t("overall"))}</small><br><b>${Math.round(100 * done / total)}%</b></div>
         <div class="bar"><i style="width:${100 * done / total}%"></i></div>
@@ -421,7 +462,7 @@ function viewLock(err) {
     <div class="lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
     <h1>${esc(t("lockTitle"))}</h1><p>${esc(t("lockSub"))}</p>
     <input type="text" name="username" value="Khatwa Code" autocomplete="username" hidden>
-    <label class="pw"><span>${esc(t("pw"))}</span><input id="pwInput" type="password" name="password" autocomplete="current-password" required dir="ltr"></label>
+    <label class="pw"><span>${esc(t("pw"))}</span><input id="pwInput" type="password" name="password" autocomplete="current-password" required dir="ltr" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false"></label>
     <label class="rem"><input type="checkbox" id="remember" checked> ${esc(t("remember"))}</label>
     <p class="lock-err" id="lockErr" role="alert">${err ? esc(err) : ""}</p>
     <button class="btn btn-primary" type="submit" id="unlockBtn">${esc(t("unlock"))}</button>
@@ -432,12 +473,16 @@ function viewLock(err) {
     e.preventDefault();
     if (!window.crypto?.subtle) { $("#lockErr").textContent = t("noCrypto"); return; }
     const btn = $("#unlockBtn"); btn.disabled = true; btn.textContent = t("checking");
-    let ok = false;
-    try { ok = await unlockWith($("#pwInput").value, $("#remember").checked); } catch (er) { console.error(er); }
-    if (ok) { render(); return; }
+    let msg;
+    try { msg = await signIn($("#pwInput").value, $("#remember").checked); } catch (er) { console.error(er); msg = t("netErr"); }
+    if (!msg) { render(); return; }
     btn.disabled = false; btn.textContent = t("unlock");
-    $("#lockErr").textContent = t("wrongPw"); $("#pwInput").select();
+    $("#lockErr").textContent = msg; $("#pwInput").select();
   });
+}
+function noAccess() {
+  $("#presentBtn").hidden = $("#tocBtn").hidden = true; document.body.classList.remove("in-module");
+  app().innerHTML = `<div class="wrap empty"><p>${esc(t("noAccess"))}</p><p><a class="btn btn-ghost btn-sm" href="#/">${esc(t("allCourses"))}</a></p></div>`;
 }
 function notFound() { app().innerHTML = `<div class="wrap empty"><p>${esc(t("notFound"))}</p><p><a class="btn btn-ghost btn-sm" href="#/">${esc(t("allCourses"))}</a></p></div>`; }
 // arrow glyphs in labels point the reading direction
@@ -452,14 +497,15 @@ async function render() {
   $("#presentBtn").hidden = parts.length !== 2;
   $("#tocBtn").hidden = parts.length !== 2;
   if (parts.length !== 2) setPresent(false);
-  if (!aesKey && !(await restoreKey())) {
+  if (!session || !window.crypto?.subtle) {
     $("#presentBtn").hidden = $("#tocBtn").hidden = $("#lockBtn").hidden = true;
-    viewLock(); window.scrollTo(0, 0); onScroll(); return;
+    viewLock(recheckMsg); recheckMsg = ""; window.scrollTo(0, 0); onScroll(); return;
   }
   $("#lockBtn").hidden = false;
   try {
     if (!parts.length) await viewCatalog();
     else if (!META[parts[0]]) notFound();
+    else if (!allowed(parts[0])) noAccess();
     else if (parts.length === 1) await viewCourse(parts[0]);
     else await viewModule(parts[0], parts[1]);
   } catch (e) {
@@ -470,7 +516,7 @@ async function render() {
   window.scrollTo(0, 0); onScroll();
 }
 window.addEventListener("hashchange", render);
-$("#lockBtn").addEventListener("click", () => { forgetKey(); catalog = null; for (const k in cache) delete cache[k]; render(); });
+$("#lockBtn").addEventListener("click", () => { signOut(); if (location.hash.length > 2) location.hash = "#/"; else render(); });
 
 // ---------- chrome: theme, language, present, toc, zoom ----------
 function applyLang() {
@@ -564,5 +610,5 @@ function confetti() {
 }
 
 applyLang();
-render();
+render().then(recheck);
 })();

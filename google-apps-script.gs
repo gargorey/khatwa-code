@@ -26,6 +26,12 @@
  * bank-transfer receipt (photo or PDF). The file is saved, private, in the Google Drive folder
  * "Khatwa Code – Payment receipts" and a row is added to the "Payments" tab. Only the dashboard (admin password) can add payments.
  * After pasting this version, run "setupPayments" once from the editor (select it → Run) and allow Google Drive access.
+ *
+ * Course access (khatwacode.com/courses/): every enrolled student gets their own lessons password, made in admin.html
+ * (Course access → Give access), and sees only the courses you tick for them. Passwords are stored only as a hash
+ * in the "Course access" tab. The lessons are encrypted with one key per course; this script hands a student the
+ * keys of their courses only after checking their password. It needs one more script property:
+ *     Property: COURSE_KEY    Value: the course key you were given (never put it in the website's code)
  */
 const SHEET_NAME = 'Enquiries';
 
@@ -75,6 +81,7 @@ function getSheet() {
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json({ result: 'error', error: 'Bad request' }); }
+  if (d && d.type === 'courses') return courseLogin(d);   // a student signing in on /courses/
   if (d && d.action) return admin(d);
   if (d && d.type === 'review') return saveReview(d);
   if (d && d.type === 'payment') return json({ result: 'error', error: 'admin_only' });   // payments are recorded in admin.html only
@@ -109,6 +116,11 @@ function admin(d) {
     if (d.action === 'payment') return updatePayment(d);
     if (d.action === 'addPayment') return savePayment(d);
     if (d.action === 'receipt') return receiptFile(d);
+    if (d.action === 'access') return json({ result: 'success', statuses: ACCESS_STATUSES, courses: COURSE_SLUGS, configured: !!courseSecret(), access: listAccess() });
+    if (d.action === 'accessSave') return saveAccess(d);
+    if (d.action === 'accessPassword') return resetAccessPassword(d);
+    if (d.action === 'accessStatus') return setAccessStatus(d);
+    if (d.action === 'accessDelete') return deleteAccess(d);
     if (d.action === 'update' || d.action === 'delete') {
       const lock = LockService.getScriptLock();
       lock.waitLock(10000);
@@ -125,7 +137,9 @@ function admin(d) {
           }
           if (d.notes != null) sheet.getRange(row, COL.notes).setValue(clean(d.notes));
         }
-        return json({ result: 'success' });
+        // Lessons are for enrolled students only: moving a student out of Enrolled switches off their course password.
+        const revoked = d.status != null && d.status !== 'Enrolled' ? revokeForRegistration(d.ts) : 0;
+        return json({ result: 'success', revoked: revoked });
       } finally {
         lock.releaseLock();
       }
@@ -223,7 +237,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.reviews) return json(publicReviews());
   if (p.visit) logVisit(p);
-  return json({ result: 'success', info: 'Khatwa Code form endpoint is running.', dashboard: 7, reviews: true, payments: true });
+  return json({ result: 'success', info: 'Khatwa Code form endpoint is running.', dashboard: 8, reviews: true, payments: true, courses: true });
 }
 
 /* ---------- Website visits ---------- */
@@ -546,6 +560,215 @@ function receiptFile(d) {
   try { file = DriveApp.getFileById(fileId); } catch (err) { return json({ result: 'error', error: 'no_file' }); }
   const blob = file.getBlob();
   return json({ result: 'success', name: file.getName(), type: blob.getContentType(), url: file.getUrl(), data: Utilities.base64Encode(blob.getBytes()) });
+}
+
+/* ---------- Course access: one password per student, one key per course ---------- */
+
+const ACCESS_SHEET = 'Course access';
+const ACCESS_HEADERS = ['Created', 'Student ID', 'Name', 'Phone / WhatsApp', 'Courses', 'Status', 'Password hash', 'Password set', 'Last login', 'Registration', 'Notes'];
+const ACCESS_COL = { id: 2, name: 3, phone: 4, courses: 5, status: 6, hash: 7, pwSet: 8, lastLogin: 9, reg: 10, notes: 11 };
+const ACCESS_STATUSES = ['Active', 'Revoked'];
+// Same slugs as the lesson files in /courses/ (Java = the Java edition of Fundamentals / OOP).
+const COURSE_SLUGS = ['fundamentals', 'fundamentals-java', 'oop', 'oop-java', 'flutter-beginner', 'flutter-advanced'];
+const PW_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // 32 letters and digits, without look-alikes (0/O, 1/I)
+
+// The COURSE_KEY script property. Every course key and password hash is derived from it, so it must stay secret.
+function courseSecret() {
+  const s = PropertiesService.getScriptProperties().getProperty('COURSE_KEY') || '';
+  return s.length >= 32 ? s : '';
+}
+const hmac = (msg, secret) => Utilities.base64Encode(Utilities.computeHmacSha256Signature(msg, secret, Utilities.Charset.UTF_8));
+// The AES key of one course (or 'catalog'): the same derivation as scripts/encrypt-courses.py.
+const courseKey = (slug, secret) => hmac('khatwa-course:' + slug, secret);
+// Passwords are compared without dashes, spaces or letter case, so "abcd efgh jkmn" works too.
+const normPw = p => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const pwHash = (p, secret) => hmac('pw:' + normPw(p), secret);
+const sessionToken = (id, hash, secret) => id + '.' + hmac('tok:' + id + ':' + hash, secret).replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+const parseCourses = v => String(v || '').split(/[\s,]+/).filter(x => COURSE_SLUGS.indexOf(x) >= 0);
+
+function newPassword() {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid() + Date.now());
+  let s = '';
+  for (let i = 0; i < 12; i++) s += PW_ALPHABET[(bytes[i] + 256) % 32];
+  return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8);   // 60 random bits, e.g. K7QM-2XRD-HN4P
+}
+
+function getAccessSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(ACCESS_SHEET);
+  if (!sheet) sheet = ss.insertSheet(ACCESS_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, ACCESS_HEADERS.length).setValues([ACCESS_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function accessValues(sheet) {
+  const last = sheet.getLastRow();
+  return last < 2 ? [] : sheet.getRange(2, 1, last - 1, ACCESS_HEADERS.length).getValues();
+}
+// Sheet row number of a student ID, or 0.
+function findAccessRow(sheet, id) {
+  id = String(id || '');
+  if (!id) return 0;
+  const v = accessValues(sheet);
+  for (let i = 0; i < v.length; i++) if (String(v[i][ACCESS_COL.id - 1]) === id) return i + 2;
+  return 0;
+}
+
+// Dashboard list. Password hashes never leave the script.
+function listAccess() {
+  const ms = v => v instanceof Date ? v.getTime() : 0;
+  return accessValues(getAccessSheet()).map(r => ({
+    id: String(r[1]), created: ms(r[0]), name: String(r[2]), phone: String(r[3]), courses: parseCourses(r[4]),
+    status: ACCESS_STATUSES.indexOf(String(r[5])) >= 0 ? String(r[5]) : 'Active', hasPassword: !!String(r[6]),
+    pwSet: ms(r[7]), lastLogin: ms(r[8]), regTs: Number(r[9]) || 0, notes: String(r[10])
+  })).filter(x => x.id).sort((a, b) => b.created - a.created);
+}
+
+// Is the registration with this timestamp marked Enrolled?
+function isEnrolled(regTs) {
+  const sheet = getSheet();
+  const row = findRow(sheet, 0, regTs);
+  return row ? String(sheet.getRange(row, COL.status).getValue()) === 'Enrolled' : false;
+}
+
+// Dashboard: { action: 'accessSave', id?, regTs?, name, phone, courses: [slugs], notes? }.
+// Without id it gives a new student access and answers with their password (shown once; only its hash is kept).
+function saveAccess(d) {
+  const secret = courseSecret();
+  if (!secret) return json({ result: 'error', error: 'no_course_key' });
+  const name = String(d.name || '').trim().slice(0, 100);
+  const phone = String(d.phone || '').trim().slice(0, 30);
+  const courses = COURSE_SLUGS.filter(c => (d.courses || []).indexOf(c) >= 0);
+  const regTs = Number(d.regTs) || 0;
+  if (name.length < 2 || !courses.length) return json({ result: 'error', error: 'invalid' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getAccessSheet();
+    if (d.id) {
+      const row = findAccessRow(sheet, d.id);
+      if (!row) return json({ result: 'error', error: 'not_found' });
+      sheet.getRange(row, ACCESS_COL.name, 1, 3).setValues([[clean(name), clean(phone), courses.join(', ')]]);
+      if (d.notes != null) sheet.getRange(row, ACCESS_COL.notes).setValue(clean(String(d.notes).slice(0, 1000)));
+      return json({ result: 'success', id: String(d.id) });
+    }
+    if (regTs) {
+      if (!isEnrolled(regTs)) return json({ result: 'error', error: 'not_enrolled' });
+      const taken = accessValues(sheet).some(r => Number(r[ACCESS_COL.reg - 1]) === regTs);
+      if (taken) return json({ result: 'error', error: 'has_access' });
+    }
+    const id = 'S' + Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase();
+    const password = newPassword();
+    const now = new Date();
+    sheet.appendRow([now, id, clean(name), clean(phone), courses.join(', '), 'Active', pwHash(password, secret), now, '', regTs || '',
+                     clean(String(d.notes || '').slice(0, 1000))]);
+    return json({ result: 'success', id: id, password: password });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Dashboard: { action: 'accessPassword', id } → a new password; the old one (and every device signed in with it) stops working.
+function resetAccessPassword(d) {
+  const secret = courseSecret();
+  if (!secret) return json({ result: 'error', error: 'no_course_key' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getAccessSheet();
+    const row = findAccessRow(sheet, d.id);
+    if (!row) return json({ result: 'error', error: 'not_found' });
+    const password = newPassword();
+    sheet.getRange(row, ACCESS_COL.hash, 1, 2).setValues([[pwHash(password, secret), new Date()]]);
+    return json({ result: 'success', password: password });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Dashboard: { action: 'accessStatus', id, status: 'Active' | 'Revoked' }.
+function setAccessStatus(d) {
+  if (ACCESS_STATUSES.indexOf(d.status) < 0) return json({ result: 'error', error: 'Unknown status' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getAccessSheet();
+    const row = findAccessRow(sheet, d.id);
+    if (!row) return json({ result: 'error', error: 'not_found' });
+    sheet.getRange(row, ACCESS_COL.status).setValue(d.status);
+    return json({ result: 'success' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteAccess(d) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getAccessSheet();
+    const row = findAccessRow(sheet, d.id);
+    if (!row) return json({ result: 'error', error: 'not_found' });
+    sheet.deleteRow(row);
+    return json({ result: 'success' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Called (inside the script lock) when a registration leaves Enrolled. Returns how many passwords were switched off.
+function revokeForRegistration(regTs) {
+  regTs = Number(regTs);
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ACCESS_SHEET);
+  if (!regTs || !sheet) return 0;
+  let n = 0;
+  accessValues(sheet).forEach((r, i) => {
+    if (Number(r[ACCESS_COL.reg - 1]) === regTs && String(r[ACCESS_COL.status - 1]) !== 'Revoked') {
+      sheet.getRange(i + 2, ACCESS_COL.status).setValue('Revoked'); n++;
+    }
+  });
+  return n;
+}
+
+// /courses/ sign-in: { type: 'courses', password } or { type: 'courses', token } (a device that signed in before).
+// Answers with the student's courses and the keys to decrypt those courses only.
+function courseLogin(d) {
+  const secret = courseSecret();
+  if (!secret) return json({ result: 'error', error: 'not_configured' });
+  const cache = CacheService.getScriptCache();
+  const minute = 'cl_' + Math.floor(Date.now() / 60000);   // flood guard: at most 120 failed sign-ins a minute
+  if (Number(cache.get(minute) || 0) >= 120) return json({ result: 'error', error: 'busy' });
+  const sheet = getAccessSheet();
+  const values = accessValues(sheet);
+  let i = -1;
+  if (d.token) {
+    const id = String(d.token).split('.')[0];
+    i = values.findIndex(r => String(r[1]) === id && String(r[6]) && sessionToken(id, String(r[6]), secret) === String(d.token));
+  } else if (normPw(d.password).length >= 8) {
+    const h = pwHash(d.password, secret);
+    i = values.findIndex(r => String(r[6]) === h);
+  }
+  if (i < 0) {
+    cache.put(minute, String(Number(cache.get(minute) || 0) + 1), 120);
+    if (!d.token) Utilities.sleep(1000);
+    return json({ result: 'error', error: d.token ? 'signed_out' : 'wrong_password' });
+  }
+  const r = values[i];
+  if (String(r[5]) === 'Revoked') return json({ result: 'error', error: 'revoked' });
+  const courses = parseCourses(r[4]);
+  const keys = { catalog: courseKey('catalog', secret) };
+  courses.forEach(c => keys[c] = courseKey(c, secret));
+  const lock = LockService.getScriptLock();
+  if (lock.tryLock(3000)) {
+    try {
+      const row = findAccessRow(sheet, r[1]);   // rows may have moved since they were read
+      if (row) sheet.getRange(row, ACCESS_COL.lastLogin).setValue(new Date());
+    } finally { lock.releaseLock(); }
+  }
+  return json({ result: 'success', name: String(r[2]), courses: courses, keys: keys, token: sessionToken(String(r[1]), String(r[6]), secret) });
 }
 
 function json(obj) {
