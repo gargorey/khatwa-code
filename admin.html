@@ -209,6 +209,17 @@ dialog.payd .row-btns{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justi
 dialog.payd .msg{grid-column:1/-1;margin:0}
 dialog.payd .hint{font-size:12.5px;color:var(--dim)}
 @media (max-width:560px){dialog.payd form{grid-template-columns:1fr}}
+/* course access */
+.acp{margin-bottom:12px}
+.ac-item .chips{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--violet);border:1px solid color-mix(in srgb,var(--violet) 45%,transparent);white-space:nowrap}
+.ac-item.revoked{opacity:.7}
+.ac-item.revoked .chip{color:var(--gray);border-color:var(--line-strong)}
+.warn-inline{font-size:13px;color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.pw-box{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--cyan)}
+.pw-box code{font-size:24px;font-weight:700;letter-spacing:.06em;color:var(--cyan);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;flex:1;min-width:0}
+.acc-state{font-size:14px;color:var(--muted);margin:0 0 8px}
+.acc-state b{color:var(--fg)}
 dialog.rcpt{width:min(860px,calc(100% - 24px));height:min(88vh,1000px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);box-shadow:var(--shadow);overflow:hidden}
 dialog.rcpt[open]{display:flex;flex-direction:column}
 dialog.rcpt::backdrop{background:var(--scrim)}
@@ -332,6 +343,10 @@ dd.mono{font-family:var(--mono);font-size:13px}
       <div class="rvp-head"><h2 id="pypTitle">Payments</h2><span class="note" id="pypNote"></span><div class="tabs" id="pypTabs" role="group" aria-label="Show payments"></div><button class="btn primary" type="button" id="addPayBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Record payment</button></div>
       <div id="pypBody"><div class="vis-empty">Loading…</div></div>
     </section>
+    <section class="panel rvp acp" id="accessPanel" aria-labelledby="acpTitle">
+      <div class="rvp-head"><h2 id="acpTitle">Course access</h2><span class="note" id="acpNote"></span><div class="tabs" id="acpTabs" role="group" aria-label="Show students"></div><button class="btn primary" type="button" id="addAccessBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Give access</button></div>
+      <div id="acpBody"><div class="vis-empty">Loading…</div></div>
+    </section>
     <section class="panel vis" id="visitors" aria-labelledby="visTitle">
       <div class="vis-head"><h2 id="visTitle">Website visitors</h2><span class="note" id="visNote"></span></div>
       <div id="visBody"><div class="vis-empty">Loading…</div></div>
@@ -392,6 +407,7 @@ dd.mono{font-family:var(--mono);font-size:13px}
         <div class="actions"><button class="btn" type="button" id="copyStart">Copy message</button><a class="btn wa" id="waStart" target="_blank" rel="noopener" hidden>Send on WhatsApp</a></div>
       </div>
     </div>
+    <div class="field welcome" id="dAccess"><label class="lbl">Course access</label><p class="acc-state" id="dAccState"></p><div class="actions" id="dAccActs"></div></div>
     <div id="dMsgWrap"><label class="lbl">Message</label><div class="quote" id="dMsg" dir="auto"></div></div>
     <div class="field"><label class="lbl">Status</label><div class="status-grid" id="dStatus"></div></div>
     <div class="field"><label class="lbl" for="dNotes">Private notes</label><textarea class="input" id="dNotes" dir="auto" placeholder="Call outcome, payment, start date…"></textarea></div>
@@ -434,6 +450,29 @@ dd.mono{font-family:var(--mono);font-size:13px}
     <div class="f full"><label class="lbl" for="pNotes">Notes</label><textarea class="input" id="pNotes" dir="auto" rows="2" placeholder="e.g. Transferred from the father's account"></textarea></div>
     <div class="msg bad" id="payMsg" hidden></div>
     <div class="row-btns"><button class="btn" type="button" id="payCancel">Cancel</button><button class="btn primary" type="submit" id="paySave">Save payment</button></div>
+  </form>
+</dialog>
+
+<dialog class="payd" id="accDlg" aria-labelledby="accDlgTitle">
+  <form id="accForm" novalidate>
+    <h2 id="accDlgTitle">Give course access</h2>
+    <div class="f full" id="aPickWrap"><label class="lbl" for="aPick">Enrolled student</label><select class="input" id="aPick"></select><span class="hint">Only students marked <b>Enrolled</b> without a password yet are listed. Choose "Someone else" for a student who isn't in the registrations.</span></div>
+    <div class="f"><label class="lbl" for="aName">Name *</label><input class="input" id="aName" dir="auto" autocomplete="off" required></div>
+    <div class="f"><label class="lbl" for="aPhone">Phone / WhatsApp</label><input class="input" id="aPhone" dir="ltr" inputmode="tel" autocomplete="off" placeholder="+966 5x xxx xxxx"></div>
+    <div class="f full"><span class="lbl">Courses this student can open *</span><div class="opts" id="aCourses"></div><span class="hint" id="aCourseHint">Filled in from the courses they registered for. Fundamentals and OOP come in a Dart and a Java edition.</span></div>
+    <div class="f full"><label class="lbl" for="aNotes">Notes</label><input class="input" id="aNotes" dir="auto" autocomplete="off" placeholder="e.g. December cohort"></div>
+    <div class="msg bad" id="accMsg" hidden></div>
+    <div class="row-btns"><button class="btn" type="button" id="accCancel">Cancel</button><button class="btn primary" type="submit" id="accSave">Create password</button></div>
+  </form>
+</dialog>
+
+<dialog class="payd" id="pwDlg" aria-labelledby="pwDlgTitle">
+  <form method="dialog" id="pwForm">
+    <h2 id="pwDlgTitle">Password for</h2>
+    <p class="hint full" style="margin:0">This is the only time the password is shown: it's stored as a hash, so nobody can read it later. Send it to the student now. If it gets lost, make a new one.</p>
+    <div class="pw-box"><code id="pwShow" dir="ltr"></code><button class="btn" type="button" id="pwCopy">Copy password</button></div>
+    <div class="f full"><label class="lbl" for="pwMsgText">Message to the student</label><textarea class="input" id="pwMsgText" dir="rtl" rows="11"></textarea></div>
+    <div class="row-btns"><button class="btn" type="button" id="pwCopyMsg">Copy message</button><a class="btn wa" id="pwWa" target="_blank" rel="noopener" hidden>Send on WhatsApp</a><button class="btn primary" type="submit">Done</button></div>
   </form>
 </dialog>
 
@@ -511,6 +550,9 @@ const ERR = {
   locked: "Too many wrong passwords. The dashboard is locked for 15 minutes.",
   not_configured: "The admin password isn't set up yet. In Apps Script, add the ADMIN_PASSWORD script property (12+ characters) and deploy a new version.",
   not_found: "That registration is no longer in the sheet. Refreshing.",
+  no_course_key: "Course passwords need the COURSE_KEY script property. In Apps Script → Project Settings → Script Properties, add COURSE_KEY with the course key you were given.",
+  not_enrolled: "This student isn't marked Enrolled. Mark them as Enrolled first.",
+  has_access: "This student already has a course password. Use New password on their row to make another.",
 };
 const OLD_SCRIPT = "Your Apps Script is still running the old version, which has no dashboard. Paste the new google-apps-script.gs into Code.gs, then Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.";
 let checkedFor = "", scriptVersion = 0;
@@ -567,13 +609,13 @@ $("#loginForm").onsubmit = async e => {
     password = ""; showLogin(err.message);
   } finally { btn.disabled = false; btn.textContent = "Sign in"; }
 };
-$("#logoutBtn").onclick = () => { store.del("cpa-admin-pw"); password = ""; rows = []; payments = null; closeDrawer(); if (DEMO) location.search = ""; else showLogin(); };
+$("#logoutBtn").onclick = () => { store.del("cpa-admin-pw"); password = ""; rows = []; payments = null; access = null; closeDrawer(); if (DEMO) location.search = ""; else showLogin(); };
 
-function showApp(){ if (!DEMO && scriptVersion && scriptVersion < 3) setTimeout(() => toast("Your Apps Script is one version behind, so the new Payment (installments) choice isn't being saved. Paste the new google-apps-script.gs and deploy a New version.", true, 15000), 400); $("#login").hidden = true; $("#app").hidden = false; checkSiteEndpoint(); $("#demoBadge").hidden = !DEMO; $("#logoutBtn").lastElementChild.textContent = DEMO ? "Exit preview" : "Sign out"; render(); if (!DEMO) { try { if (localStorage.getItem(NO_TRACK) === null) localStorage.setItem(NO_TRACK, "1"); } catch {} } loadVisits(); loadReviews(); loadPayments(); }
+function showApp(){ if (!DEMO && scriptVersion && scriptVersion < 3) setTimeout(() => toast("Your Apps Script is one version behind, so the new Payment (installments) choice isn't being saved. Paste the new google-apps-script.gs and deploy a New version.", true, 15000), 400); $("#login").hidden = true; $("#app").hidden = false; checkSiteEndpoint(); $("#demoBadge").hidden = !DEMO; $("#logoutBtn").lastElementChild.textContent = DEMO ? "Exit preview" : "Sign out"; render(); if (!DEMO) { try { if (localStorage.getItem(NO_TRACK) === null) localStorage.setItem(NO_TRACK, "1"); } catch {} } loadVisits(); loadReviews(); loadPayments(); loadAccess(); }
 
 async function refresh(quiet){
   const b = $("#refreshBtn"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
-  try { loaded(await api("list")); render(); loadVisits(); loadReviews(); loadPayments(); if (!quiet) toast("Up to date"); }
+  try { loaded(await api("list")); render(); loadVisits(); loadReviews(); loadPayments(); loadAccess(); if (!quiet) toast("Up to date"); }
   catch (err) { if (["wrong_password","locked","not_configured","old_script"].includes(err.code)) { store.del("cpa-admin-pw"); showLogin(err.message); } else toast(err.message, true); }
   finally { b.disabled = false; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>'; }
 }
@@ -773,7 +815,7 @@ let payPrefill = false;
 const pickedCourses = () => [...$("#pCourses").querySelectorAll("input:checked")].map(x => x.value);
 function courseIdsOf(label){
   if (isDiploma(label)) return ["diploma"];
-  const en = String(label || "").split(" | ")[1] || "";
+  const en = String(label || "").split(" · ")[0].split(" | ")[1] || "";   // " · بلغة Java | in Java" may follow the courses
   return COURSE_LIST.filter(c => en.split(" + ").includes(c.en)).map(c => c.id);
 }
 function labelOfIds(ids){
@@ -998,7 +1040,7 @@ function openDrawer(r, refreshOnly){
   if (refreshOnly) return;
   $("#welcomeWrap").hidden = true; $("#genWelcome").textContent = "Generate message"; $("#dWelcome").value = "";
   $("#startWrap").hidden = true; $("#genStart").textContent = "Generate message"; $("#dStart").value = ""; $("#dStartDate").value = startDate();
-  drawStatus();
+  drawStatus(); drawAccess();
   $("#dNotes").value = r.notes || ""; $("#savedMsg").hidden = true;
   resetDel();
   $("#scrim").hidden = false; $("#drawer").hidden = false;
@@ -1124,7 +1166,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(
 async function setStatus(s){
   const r = current; if (!r || s === r.status) return;
   const prev = r.status; r.status = s; drawStatus(); render();
-  try { await api("update", { row:r.row, ts:r.ts, status:s }); toast(`Marked as ${s}`); }
+  try {
+    const out = await api("update", { row:r.row, ts:r.ts, status:s });
+    if (out.revoked) { toast(`Marked as ${s}. Their course password was switched off (only enrolled students can open the lessons).`, false, 6000); loadAccess(); }
+    else toast(`Marked as ${s}`);
+    if (current === r) drawAccess();
+  }
   catch (err) { r.status = prev; if (current === r) drawStatus(); render(); toast(err.message, true); if (err.code === "not_found") refresh(true); }
 }
 $("#saveNotes").onclick = async () => {
@@ -1203,7 +1250,7 @@ $("#settingsForm").onsubmit = async e => {
   try {
     const out = await api("list");
     if (url !== DEFAULT_ENDPOINT) store.set("cpa-admin-endpoint", url, true); else store.del("cpa-admin-endpoint");
-    loaded(out); render(); checkSiteEndpoint(); loadVisits(); loadReviews(); loadPayments();
+    loaded(out); render(); checkSiteEndpoint(); loadVisits(); loadReviews(); loadPayments(); loadAccess();
     $("#settingsDlg").close();
     toast(scriptVersion && scriptVersion < 3 ? "Saved, but this script is one version behind: deploy the new google-apps-script.gs" : "Saved. The dashboard now reads from this link.", scriptVersion && scriptVersion < 3, 6000);
   } catch (err) {
@@ -1212,8 +1259,170 @@ $("#settingsForm").onsubmit = async e => {
   } finally { btn.disabled = false; btn.textContent = "Test & save"; }
 };
 
+/* ---------- Course access: one lessons password per student (khatwacode.com/courses/) ---------- */
+// Slugs match the lesson files in /courses/. Fundamentals and OOP have a Dart and a Java edition.
+const LESSON_COURSES = [
+  { id:"fundamentals", en:"Fundamentals (Dart)", ar:"أساسيات البرمجة" },
+  { id:"fundamentals-java", en:"Fundamentals (Java)", ar:"أساسيات البرمجة (Java)" },
+  { id:"oop", en:"OOP (Dart)", ar:"البرمجة كائنية التوجه" },
+  { id:"oop-java", en:"OOP (Java)", ar:"البرمجة كائنية التوجه (Java)" },
+  { id:"flutter-beginner", en:"Flutter Beginner", ar:"Flutter: المستوى المبتدئ" },
+  { id:"flutter-advanced", en:"Flutter Advanced", ar:"Flutter: المستوى المتقدم" }
+];
+const LESSONS_URL = "https://khatwacode.com/courses/";
+const AC_COLOR = { "Active":"var(--ok)", "Revoked":"var(--gray)" };
+let access = null, accessErr = "", accessReady = true, acTab = "Active", accEdit = null, accReg = null;
+const lessonName = id => (LESSON_COURSES.find(c => c.id === id) || { en:id }).en;
+const accessOf = r => access && r ? access.find(a => a.regTs && a.regTs === r.ts) : null;
+// What a registration should see by default: its courses, in Java where the student chose Java.
+function lessonIdsOf(r){
+  const ids = courseIdsOf(r.course), java = /in Java|بلغة Java/.test(String(r.course || ""));
+  const base = ids.includes("diploma") ? COURSE_LIST.map(c => c.id) : ids;
+  return base.map(id => java && (id === "fundamentals" || id === "oop") ? id + "-java" : id);
+}
+async function loadAccess(){
+  if (!DEMO && scriptVersion < 8) { access = null; accessErr = "old"; renderAccess(); return; }
+  try { const out = await api("access"); access = out.access || []; accessReady = out.configured !== false; accessErr = ""; }
+  catch (err) { access = null; accessErr = err.message; }
+  renderAccess();
+  if (current) drawAccess();
+}
+function renderAccess(){
+  const body = $("#acpBody"), note = $("#acpNote"), tabs = $("#acpTabs");
+  if (accessErr === "old") { note.textContent = ""; tabs.innerHTML = ""; body.innerHTML = `<div class="vis-empty">Course passwords start working once the new <b>google-apps-script.gs</b> is deployed and the <b>COURSE_KEY</b> script property is added (Deploy → Manage deployments → ✏️ Edit → New version).</div>`; return; }
+  if (accessErr) { body.innerHTML = `<div class="vis-empty">Couldn't load course access: ${esc(accessErr)}</div>`; return; }
+  if (!access) { body.innerHTML = `<div class="vis-empty">Loading…</div>`; return; }
+  const active = access.filter(a => a.status === "Active"), revoked = access.filter(a => a.status === "Revoked");
+  const waiting = rows.filter(r => r.status === "Enrolled" && !accessOf(r));
+  note.innerHTML = `${active.length} student${active.length === 1 ? "" : "s"} can open the lessons${waiting.length ? ` · <b>${waiting.length}</b> enrolled without a password` : ""}`;
+  tabs.innerHTML = [["Active", active.length], ["Revoked", revoked.length], ["All", access.length]].map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${acTab === k}">${k} <span class="n">${n}</span></button>`).join("");
+  tabs.querySelectorAll("button").forEach(b => b.onclick = () => { acTab = b.dataset.t; renderAccess(); });
+  const warn = accessReady ? "" : `<div class="warn-inline">Add the <b>COURSE_KEY</b> script property in Apps Script (Project Settings → Script Properties) before giving out passwords. Without it students can't sign in.</div>`;
+  const list = acTab === "All" ? access : access.filter(a => a.status === acTab);
+  if (!list.length) {
+    body.innerHTML = warn + `<div class="vis-empty">${!access.length ? "No student has a lessons password yet. Mark a student as Enrolled, then use Give access (or the Course access part of their details)." : "Nobody here."}</div>`;
+    return;
+  }
+  body.innerHTML = warn + `<div class="rv-list">${list.map(a => `<div class="rv-item ac-item ${a.status.toLowerCase()}" data-id="${esc(a.id)}">
+      <div class="who"><b dir="auto">${esc(a.name || "—")}</b>${a.phone ? `<span class="sub" dir="ltr">${esc(a.phone)}</span>` : ""}<span class="pill" style="--c:${AC_COLOR[a.status] || "var(--gray)"}">${esc(a.status)}</span><span class="sub">${a.lastLogin ? `Last opened ${esc(ago(a.lastLogin))}` : "Hasn't signed in yet"}</span>${a.pwSet ? `<span class="sub" title="${esc(fmtDate(a.pwSet))}">Password made ${esc(ago(a.pwSet))}</span>` : ""}${a.regTs ? "" : `<span class="sub">Added by hand</span>`}</div>
+      <div class="acts"><button class="btn" data-a="edit">Courses</button><button class="btn" data-a="pw">New password</button>${a.status === "Active" ? `<button class="btn" data-a="Revoked">Revoke</button>` : `<button class="btn ok" data-a="Active">Restore</button>`}<button class="btn danger" data-a="del">Delete</button></div>
+      <div class="chips">${a.courses.map(c => `<span class="chip">${esc(lessonName(c))}</span>`).join("")}</div>
+      ${a.notes ? `<p class="txt" dir="auto">${esc(a.notes)}</p>` : ""}</div>`).join("")}</div>`;
+  body.querySelectorAll(".ac-item").forEach(el => {
+    const a = access.find(x => x.id === el.dataset.id);
+    el.querySelectorAll("button[data-a]").forEach(b => b.onclick = () => accessAction(a, b.dataset.a, b));
+  });
+}
+async function accessAction(a, act, btn){
+  if (!a) return;
+  if (act === "edit") return openAccessForm(null, a);
+  if (act === "pw" && !btn.classList.contains("armed")) { btn.classList.add("armed"); btn.textContent = "Replace the old password?"; setTimeout(() => { if (btn.isConnected) { btn.classList.remove("armed"); btn.textContent = "New password"; } }, 4000); return; }
+  if (act === "del" && !btn.classList.contains("armed")) { btn.classList.add("armed"); btn.textContent = "Delete access?"; setTimeout(() => { if (btn.isConnected) { btn.classList.remove("armed"); btn.textContent = "Delete"; } }, 4000); return; }
+  btn.disabled = true;
+  try {
+    if (act === "pw") { const out = await api("accessPassword", { id:a.id }); a.pwSet = Date.now(); showPassword(a, out.password); }
+    else if (act === "del") { await api("accessDelete", { id:a.id }); access = access.filter(x => x !== a); toast("Deleted. They can no longer open the lessons."); }
+    else { await api("accessStatus", { id:a.id, status:act }); a.status = act; toast(act === "Revoked" ? "Revoked. They're signed out on their next visit." : "Restored. Their password works again."); }
+    renderAccess(); if (current) drawAccess();
+  } catch (err) { btn.disabled = false; toast(err.message, true); if (err.code === "not_found") loadAccess(); }
+}
+// Course access part of the registration drawer
+function drawAccess(){
+  const r = current, st = $("#dAccState"), acts = $("#dAccActs"); if (!r) return;
+  $("#dAccess").hidden = !DEMO && scriptVersion < 8;
+  const a = accessOf(r);
+  if (!access) { st.textContent = accessErr ? "Couldn't load course access." : "Loading…"; acts.innerHTML = ""; return; }
+  if (a) {
+    st.innerHTML = `<b>${esc(a.status === "Active" ? "Can open the lessons" : "Password switched off")}</b> · ${a.courses.map(c => esc(lessonName(c))).join(", ")}${a.lastLogin ? ` · last opened ${esc(ago(a.lastLogin))}` : " · hasn't signed in yet"}`;
+    acts.innerHTML = `<button class="btn" type="button" data-a="edit">Change courses</button><button class="btn" type="button" data-a="pw">New password</button>${a.status === "Active" ? `<button class="btn" type="button" data-a="Revoked">Revoke</button>` : `<button class="btn ok" type="button" data-a="Active">Restore</button>`}`;
+    acts.querySelectorAll("button").forEach(b => b.onclick = () => accessAction(a, b.dataset.a, b));
+  } else if (r.status === "Enrolled") {
+    st.textContent = "No lessons password yet. Create one and send it to the student on WhatsApp.";
+    acts.innerHTML = `<button class="btn primary" type="button" id="dAccNew">Give course access</button>`;
+    $("#dAccNew").onclick = () => openAccessForm(r);
+  } else {
+    st.textContent = "Only enrolled students get a lessons password. Mark this student as Enrolled first.";
+    acts.innerHTML = "";
+  }
+}
+function accCourseBoxes(ids){
+  $("#aCourses").innerHTML = LESSON_COURSES.map(c => `<label><input type="checkbox" value="${c.id}"${ids.includes(c.id) ? " checked" : ""}> ${esc(c.en)}</label>`).join("");
+}
+function accFill(r){
+  accReg = r || null;
+  $("#aName").value = r ? r.name || "" : ""; $("#aPhone").value = r ? r.phone || "" : "";
+  accCourseBoxes(r ? lessonIdsOf(r) : []);
+  $("#aCourseHint").textContent = r ? (lessonIdsOf(r).length ? `Filled in from their registration: ${courseLabel(r.course)}. Fundamentals and OOP come in a Dart and a Java edition.` : "Their registration doesn't name a course yet, so tick the ones they should see.") : "Tick the courses this person should see.";
+}
+// New access (r = a registration, or nothing) or edit an existing one (a).
+function openAccessForm(r, a){
+  if (!DEMO && scriptVersion < 8) return toast("Course passwords need the new google-apps-script.gs: paste it, add the COURSE_KEY script property, then Deploy → Manage deployments → ✏️ Edit → New version.", true, 9000);
+  accEdit = a || null; $("#accMsg").hidden = true;
+  $("#accDlgTitle").textContent = a ? "Change course access" : "Give course access";
+  $("#accSave").textContent = a ? "Save" : "Create password";
+  $("#aPickWrap").hidden = !!a;
+  if (a) {
+    accReg = null; $("#aName").value = a.name; $("#aPhone").value = a.phone; $("#aNotes").value = a.notes || ""; accCourseBoxes(a.courses);
+    $("#aCourseHint").textContent = "Changes apply the next time the student opens the lessons.";
+  } else {
+    const waiting = rows.filter(x => x.status === "Enrolled" && !accessOf(x)).sort((x, y) => x.name.localeCompare(y.name));
+    if (r && !waiting.includes(r)) waiting.unshift(r);
+    $("#aPick").innerHTML = waiting.map(x => `<option value="${x.ts}">${esc(x.name || "—")} · ${esc(courseLabel(x.course))}</option>`).join("") + `<option value="">Someone else (type a name)</option>`;
+    const first = r || waiting[0] || null;
+    $("#aPick").value = first ? String(first.ts) : "";
+    $("#aNotes").value = ""; accFill(first);
+  }
+  $("#accDlg").showModal(); $(a ? "#aName" : "#aPick").focus();
+}
+$("#aPick").onchange = e => accFill(rows.find(x => String(x.ts) === e.target.value));
+$("#addAccessBtn").onclick = () => openAccessForm();
+$("#accCancel").onclick = () => $("#accDlg").close();
+$("#accForm").onsubmit = async e => {
+  e.preventDefault();
+  const courses = [...$("#aCourses").querySelectorAll("input:checked")].map(x => x.value);
+  const body = { name:$("#aName").value.trim(), phone:$("#aPhone").value.trim(), courses, notes:$("#aNotes").value.trim() };
+  const bad = body.name.length < 2 ? "Enter the student's name." : !courses.length ? "Tick at least one course." : "";
+  const m = $("#accMsg"); m.hidden = !bad; m.textContent = bad; if (bad) return;
+  if (accEdit) body.id = accEdit.id; else if (accReg) body.regTs = accReg.ts;
+  const btn = $("#accSave"), label = btn.textContent; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Saving';
+  try {
+    const out = await api("accessSave", body);
+    $("#accDlg").close();
+    if (accEdit) { Object.assign(accEdit, { name:body.name, phone:body.phone, courses, notes:body.notes }); toast("Saved. The student sees the new course list on their next visit."); }
+    else {
+      const a = { id:out.id, name:body.name, phone:body.phone, courses, notes:body.notes, status:"Active", created:Date.now(), pwSet:Date.now(), lastLogin:0, regTs:body.regTs || 0, hasPassword:true };
+      access = [a, ...(access || [])]; acTab = "Active"; showPassword(a, out.password);
+    }
+    renderAccess(); if (current) drawAccess();
+  } catch (err) { m.hidden = false; m.textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = label; }
+};
+function pwMessage(a, pw){
+  const first = String(a.name || "").trim();
+  return [
+    `السلام عليكم${first ? " " + first : ""} 👋`, "",
+    "هذه كلمة المرور الخاصة بك لمنصة دروس خطوة كود:",
+    `🔑 ${pw}`, "",
+    `📚 الدورات المتاحة لك: ${a.courses.map(c => (LESSON_COURSES.find(x => x.id === c) || { ar:c }).ar).join("، ")}`,
+    `🔗 افتح الدروس من هنا: ${LESSONS_URL}`, "",
+    "كلمة المرور خاصة بك فقط، فلا تشاركها مع أحد.", "",
+    "فريق خطوة كود"
+  ].join("\n");
+}
+let pwFor = null;
+function showPassword(a, pw){
+  pwFor = a;
+  $("#pwDlgTitle").textContent = `Lessons password for ${a.name || "student"}`;
+  $("#pwShow").textContent = pw; $("#pwMsgText").value = pwMessage(a, pw); syncPwWa();
+  $("#pwDlg").showModal();
+}
+function syncPwWa(){ const ph = digits(pwFor?.phone), w = $("#pwWa"); w.hidden = !ph; if (ph) w.href = `https://wa.me/${ph}?text=${encodeURIComponent($("#pwMsgText").value)}`; }
+$("#pwMsgText").addEventListener("input", syncPwWa);
+$("#pwCopy").onclick = () => navigator.clipboard?.writeText($("#pwShow").textContent).then(() => toast("Password copied"), () => toast("Couldn't copy", true));
+$("#pwCopyMsg").onclick = () => navigator.clipboard?.writeText($("#pwMsgText").value).then(() => toast("Message copied"), () => toast("Couldn't copy", true));
+
 /* ---------- Sample data (?demo) – nothing is sent anywhere ---------- */
-let demoRows, demoReviews, demoPayments;
+let demoRows, demoReviews, demoPayments, demoAccess;
 function demoApi(action, d){
   if (!demoRows) {
     const C = ["الدبلومة الكاملة (الدورات الأربع) | Full Diploma (all four courses)", "أساسيات البرمجة | Programming Fundamentals", "البرمجة كائنية التوجه | Object-Oriented Programming (OOP)", "تطوير تطبيقات Flutter: المستوى المبتدئ | Flutter Development – Beginner", "تطوير تطبيقات Flutter: المستوى المتقدم | Flutter Development – Advanced", "لست متأكداً"];
@@ -1275,6 +1484,33 @@ function demoApi(action, d){
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800"><rect width="600" height="800" fill="#fff"/><rect x="0" y="0" width="600" height="110" fill="#0d1730"/><text x="40" y="68" font-family="Arial" font-size="30" fill="#22d3ee">Sample bank transfer</text><g font-family="Arial" font-size="24" fill="#111"><text x="40" y="200">Status: Successful</text><text x="40" y="260">Amount: ${p.amount} ${p.currency}</text><text x="40" y="320">Date: ${p.date}</text><text x="40" y="380">Reference: DEMO-${String(p.ts).slice(-6)}</text></g><text x="40" y="740" font-family="Arial" font-size="18" fill="#888">Sample data, not a real receipt</text></svg>`;
       return ok({ result:"success", name:"sample-receipt.svg", type:"image/svg+xml", url:p.url, data: btoa(svg) });
     }
+    if (action === "access") {
+      if (!demoAccess) {
+        const r1 = demoRows[3], r2 = demoRows[8];
+        demoAccess = [
+          { id:"S1A2B3C4D", name:r1.name, phone:r1.phone, courses:["fundamentals", "oop"], status:"Active", created:Date.now() - 6 * 864e5, pwSet:Date.now() - 6 * 864e5, lastLogin:Date.now() - 3.6e6, regTs:r1.ts, notes:"", hasPassword:true },
+          { id:"S5E6F7A8B", name:r2.name, phone:r2.phone, courses:["fundamentals-java", "oop-java", "flutter-beginner", "flutter-advanced"], status:"Active", created:Date.now() - 10 * 864e5, pwSet:Date.now() - 10 * 864e5, lastLogin:0, regTs:r2.ts, notes:"", hasPassword:true },
+          { id:"S9C0D1E2F", name:"Sample Student Z", phone:"+966 50 000 0099", courses:["flutter-beginner"], status:"Revoked", created:Date.now() - 30 * 864e5, pwSet:Date.now() - 30 * 864e5, lastLogin:Date.now() - 20 * 864e5, regTs:0, notes:"Left the course", hasPassword:true }
+        ];
+      }
+      return ok({ result:"success", configured:true, access: demoAccess.map(a => ({...a, courses:[...a.courses]})) });
+    }
+    if (/^access/.test(action)) {
+      const pw = () => Array.from({length:3}, () => Array.from({length:4}, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("")).join("-");
+      if (action === "accessSave" && !d.id) {
+        if (d.regTs && demoRows.find(x => x.ts === d.regTs)?.status !== "Enrolled") return fail(Object.assign(new Error(ERR.not_enrolled), { code:"not_enrolled" }));
+        const id = "S" + Math.random().toString(16).slice(2, 10).toUpperCase();
+        demoAccess.unshift({ id, name:d.name, phone:d.phone, courses:d.courses, status:"Active", created:Date.now(), pwSet:Date.now(), lastLogin:0, regTs:d.regTs || 0, notes:d.notes || "", hasPassword:true });
+        return ok({ result:"success", id, password:pw() });
+      }
+      const a = demoAccess.find(x => x.id === d.id);
+      if (!a) return fail(Object.assign(new Error(ERR.not_found), { code:"not_found" }));
+      if (action === "accessSave") Object.assign(a, { name:d.name, phone:d.phone, courses:d.courses, notes:d.notes });
+      if (action === "accessPassword") return ok({ result:"success", password:pw() });
+      if (action === "accessStatus") a.status = d.status;
+      if (action === "accessDelete") demoAccess = demoAccess.filter(x => x !== a);
+      return ok({ result:"success" });
+    }
     if (action === "review") {
       const rv = demoReviews && demoReviews.find(x => x.ts === d.ts);
       if (!rv) return fail(Object.assign(new Error(ERR.not_found), { code:"not_found" }));
@@ -1284,8 +1520,10 @@ function demoApi(action, d){
     const r = demoRows.find(x => x.ts === d.ts);
     if (!r) return fail(Object.assign(new Error(ERR.not_found), { code:"not_found" }));
     if (action === "delete") { demoRows = demoRows.filter(x => x !== r); demoRows.forEach(x => { if (x.row > r.row) x.row--; }); }
-    if (action === "update") { if (d.status != null) r.status = d.status; if (d.notes != null) r.notes = d.notes; }
-    ok({ result:"success" });
+    let revoked = 0;
+    if (action === "update") { if (d.status != null) r.status = d.status; if (d.notes != null) r.notes = d.notes;
+      if (d.status != null && d.status !== "Enrolled") (demoAccess || []).forEach(a => { if (a.regTs === r.ts && a.status !== "Revoked") { a.status = "Revoked"; revoked++; } }); }
+    ok({ result:"success", revoked });
   }, 250));
 }
 
