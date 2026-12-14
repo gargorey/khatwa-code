@@ -384,6 +384,14 @@ dd.mono{font-family:var(--mono);font-size:13px}
         <div class="actions"><button class="btn" type="button" id="copyWelcome">Copy message</button><a class="btn wa" id="waWelcome" target="_blank" rel="noopener" hidden>Send on WhatsApp</a></div>
       </div>
     </div>
+    <div class="field welcome"><label class="lbl" for="dStart">Course start message</label>
+      <p class="hint">Tells the student when the course starts (8 to 10 PM KSA time) and asks which payment method they have and when they will pay, using their course, plan and what they've paid.</p>
+      <div class="actions"><label class="sub" for="dStartDate" style="align-self:center">Start date</label><input class="input" type="date" id="dStartDate" style="width:auto"><button class="btn primary" type="button" id="genStart">Generate message</button></div>
+      <div id="startWrap" hidden>
+        <textarea class="input" id="dStart" dir="rtl" rows="14" aria-label="Course start message (you can edit it)"></textarea>
+        <div class="actions"><button class="btn" type="button" id="copyStart">Copy message</button><a class="btn wa" id="waStart" target="_blank" rel="noopener" hidden>Send on WhatsApp</a></div>
+      </div>
+    </div>
     <div id="dMsgWrap"><label class="lbl">Message</label><div class="quote" id="dMsg" dir="auto"></div></div>
     <div class="field"><label class="lbl">Status</label><div class="status-grid" id="dStatus"></div></div>
     <div class="field"><label class="lbl" for="dNotes">Private notes</label><textarea class="input" id="dNotes" dir="auto" placeholder="Call outcome, payment, start date…"></textarea></div>
@@ -989,6 +997,7 @@ function openDrawer(r, refreshOnly){
   $("#dMsgWrap").hidden = !r.message; $("#dMsg").textContent = r.message;
   if (refreshOnly) return;
   $("#welcomeWrap").hidden = true; $("#genWelcome").textContent = "Generate message"; $("#dWelcome").value = "";
+  $("#startWrap").hidden = true; $("#genStart").textContent = "Generate message"; $("#dStart").value = ""; $("#dStartDate").value = startDate();
   drawStatus();
   $("#dNotes").value = r.notes || ""; $("#savedMsg").hidden = true;
   resetDel();
@@ -1036,6 +1045,59 @@ $("#genWelcome").onclick = () => {
 $("#dWelcome").addEventListener("input", syncWelcomeWa);
 $("#copyWelcome").onclick = () => navigator.clipboard?.writeText($("#dWelcome").value).then(() => toast("Message copied"), () => toast("Couldn't copy", true));
 
+
+/* ---------- Course start message ---------- */
+const START_KEY = "kc-start-date", START_TIME_AR = "من الساعة 8 إلى 10 مساءً بتوقيت السعودية";
+// The coming Saturday in Saudi time (a week ahead when today is Saturday), unless a date was picked before and is still ahead.
+function nextSaturday(){
+  const ksa = new Date(Date.now() + 3 * 36e5), d = new Date(Date.UTC(ksa.getUTCFullYear(), ksa.getUTCMonth(), ksa.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() + ((6 - d.getUTCDay() + 7) % 7 || 7));
+  return d.toISOString().slice(0, 10);
+}
+function startDate(){
+  let saved = ""; try { saved = localStorage.getItem(START_KEY) || ""; } catch {}
+  const today = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(saved) && saved >= today ? saved : nextSaturday();
+}
+const arDate = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("ar-u-nu-latn", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace("،", "");
+const usdAr = n => `${Math.round(n * 100) / 100} دولار`;
+function startText(r, iso){
+  const name = String(r.name || "").trim(), course = welcomeCourse(r.course), price = priceOf(r.course);
+  const same = paidFor(r.phone, r.course), any = paidFor(r.phone);
+  const paid = same?.usd || (any && !any.other.length ? any.usd : 0);   // a student may pay under a different course label
+  const left = price ? Math.max(0, price - paid) : 0, half = price / INSTALLMENTS, inst = isInstallments(r);
+  const fees = [];
+  if (price) {
+    fees.push(`💳 الرسوم: ${usdAr(price)}` + (inst ? ` (اخترت التقسيط: قسطين، ${usdAr(half)} قبل بداية الدورة و${usdAr(half)} بعد انتهائها)` : r.plan ? " (اخترت الدفع الكامل)" : ""));
+    if (paid) fees.push(`✅ المدفوع: ${usdAr(paid)}`, left ? `• المتبقي: ${usdAr(left)}` : "• تم سداد الرسوم كاملة، شكراً لك 🙏");
+    if (left) {
+      const due = inst ? (paid >= half ? `القسط الثاني (${usdAr(left)}) بعد انتهاء الدورة` : `القسط الأول (${usdAr(half - paid)}) قبل بداية الدورة`)
+        : r.plan || paid >= half ? `${usdAr(left)} قبل بداية الدورة` : `${usdAr(left)} كاملة، أو القسط الأول (${usdAr(half - paid)}) قبل بداية الدورة`;
+      fees.push(`• المطلوب: ${due}`);
+    }
+  } else fees.push("💳 الدفع: كامل، أو قسطين (50% قبل بداية الدورة و50% بعد انتهائها)");
+  const ask = !price || left ? ["", "📩 نرجو منك إفادتنا بـ:", "1️⃣ طريقة الدفع المتاحة لديك", "2️⃣ التاريخ الذي ستقوم فيه بالدفع"] : [];
+  return [
+    `السلام عليكم${name ? " " + name : ""} 👋`, "",
+    `يسعدنا نبلغك إن ${course || "دورتك"} في خطوة كود ستبدأ يوم ${arDate(iso)} 🎉`,
+    `⏰ ${START_TIME_AR}`, "",
+    ...fees, ...ask, "",
+    "فريق خطوة كود", "khatwacode.com"
+  ].join("\n");
+}
+function syncStartWa(){
+  const ph = digits(current?.phone), a = $("#waStart");
+  a.hidden = !ph; if (ph) a.href = `https://wa.me/${ph}?text=${encodeURIComponent($("#dStart").value)}`;
+}
+$("#genStart").onclick = () => {
+  if (!current) return;
+  const iso = $("#dStartDate").value || nextSaturday(); $("#dStartDate").value = iso;
+  try { localStorage.setItem(START_KEY, iso); } catch {}
+  $("#dStart").value = startText(current, iso); $("#startWrap").hidden = false;
+  $("#genStart").textContent = "Regenerate"; syncStartWa(); $("#dStart").focus(); $("#dStart").setSelectionRange(0, 0);
+};
+$("#dStart").addEventListener("input", syncStartWa);
+$("#copyStart").onclick = () => navigator.clipboard?.writeText($("#dStart").value).then(() => toast("Message copied"), () => toast("Couldn't copy", true));
 // Confirmed receipts from the same phone number (any course, since a student may pick a different course when paying).
 function paidText(r){
   const paid = paidFor(r.phone); if (!paid) return "";
