@@ -462,7 +462,7 @@ function viewLock(err) {
     <div class="lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
     <h1>${esc(t("lockTitle"))}</h1><p>${esc(t("lockSub"))}</p>
     <input type="text" name="username" value="Khatwa Code" autocomplete="username" hidden>
-    <label class="pw"><span>${esc(t("pw"))}</span><input id="pwInput" type="password" name="password" autocomplete="current-password" required dir="ltr" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false"></label>
+    <label class="pw"><span>${esc(t("pw"))}</span><input id="pwInput" type="password" name="password" autocomplete="current-password" required dir="ltr" placeholder="XXXX-XXXX-XXXX" autocapitalize="off" spellcheck="false"></label>
     <label class="rem"><input type="checkbox" id="remember" checked> ${esc(t("remember"))}</label>
     <p class="lock-err" id="lockErr" role="alert">${err ? esc(err) : ""}</p>
     <button class="btn btn-primary" type="submit" id="unlockBtn">${esc(t("unlock"))}</button>

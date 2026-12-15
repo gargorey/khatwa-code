@@ -1294,7 +1294,7 @@ function renderAccess(){
   if (!access) { body.innerHTML = `<div class="vis-empty">Loading…</div>`; return; }
   const active = access.filter(a => a.status === "Active"), revoked = access.filter(a => a.status === "Revoked");
   const waiting = rows.filter(r => r.status === "Enrolled" && !accessOf(r));
-  note.innerHTML = `${active.length} student${active.length === 1 ? "" : "s"} can open the lessons${waiting.length ? ` · <b>${waiting.length}</b> enrolled without a password` : ""}`;
+  note.innerHTML = `${active.length} student${active.length === 1 ? "" : "s"} can open the lessons${waiting.length ? ` · <b>${waiting.length}</b> enrolled without a password` : ""} · You open every course with this dashboard's admin password at <a href="/courses/" target="_blank" rel="noopener">/courses/</a>`;
   tabs.innerHTML = [["Active", active.length], ["Revoked", revoked.length], ["All", access.length]].map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${acTab === k}">${k} <span class="n">${n}</span></button>`).join("");
   tabs.querySelectorAll("button").forEach(b => b.onclick = () => { acTab = b.dataset.t; renderAccess(); });
   const warn = accessReady ? "" : `<div class="warn-inline">Add the <b>COURSE_KEY</b> script property in Apps Script (Project Settings → Script Properties) before giving out passwords. Without it students can't sign in.</div>`;

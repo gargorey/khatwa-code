@@ -741,6 +741,24 @@ function courseLogin(d) {
   const cache = CacheService.getScriptCache();
   const minute = 'cl_' + Math.floor(Date.now() / 60000);   // flood guard: at most 120 failed sign-ins a minute
   if (Number(cache.get(minute) || 0) >= 120) return json({ result: 'error', error: 'busy' });
+  // The admin password (ADMIN_PASSWORD) opens every course, for teaching. Student passwords always look like
+  // XXXX-XXXX-XXXX, so anything else is checked as the admin password, with the dashboard's lock-out after 20 wrong tries.
+  const adminPw = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD') || '';
+  const adminToken = () => 'admin.' + hmac('tok:admin:' + adminPw, secret).replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+  const allCourses = token => {
+    const keys = { catalog: courseKey('catalog', secret) };
+    COURSE_SLUGS.forEach(c => keys[c] = courseKey(c, secret));
+    return json({ result: 'success', name: 'Admin', admin: true, courses: COURSE_SLUGS, keys: keys, token: token });
+  };
+  if (d.token && String(d.token).indexOf('admin.') === 0) {
+    return adminPw.length >= 12 && String(d.token) === adminToken() ? allCourses(adminToken()) : json({ result: 'error', error: 'signed_out' });
+  }
+  if (!d.token && d.password && !/^[A-Z0-9]{12}$/.test(normPw(d.password).replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g, '#'))) {
+    const auth = checkPassword(d.password);
+    if (auth === 'locked') return json({ result: 'error', error: 'busy' });
+    if (!auth) return allCourses(adminToken());
+    return json({ result: 'error', error: 'wrong_password' });
+  }
   const sheet = getAccessSheet();
   const values = accessValues(sheet);
   let i = -1;
