@@ -92,6 +92,14 @@ if (!load("kc-mig-oop-overview", false)) {
   for (const slug of ["oop", "oop-java"]) if (progress[slug]) progress[slug] = progress[slug].map(id => /^\d+$/.test(id) ? String(+id + 1) : id);
   save(PKEY, progress); save("kc-mig-oop-overview", true);
 }
+// 2026-12-16: "Flowcharts: Symbols & Structures" became module 2 of both Fundamentals courses; shift modules 2+ saved before that
+if (!load("kc-mig-flowchart", false)) {
+  const shift = id => /^\d+$/.test(id) && +id >= 2 ? String(+id + 1) : id;
+  for (const slug of ["fundamentals", "fundamentals-java"]) if (progress[slug]) progress[slug] = progress[slug].map(shift);
+  const last = load(LKEY, null);
+  if (last && ["fundamentals", "fundamentals-java"].includes(last.slug) && last.id != null) save(LKEY, { ...last, id: shift(String(last.id)) });
+  save(PKEY, progress); save("kc-mig-flowchart", true);
+}
 const doneSet = slug => new Set(progress[slug] || []);
 const isDone = (slug, id) => doneSet(slug).has(String(id));
 function setDone(slug, id, on) {
