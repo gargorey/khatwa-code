@@ -47,7 +47,8 @@ const T = {
     notReady:"الدروس غير متاحة الآن. حاول لاحقًا أو تواصل مع المدرب.", busy:"محاولات كثيرة الآن. انتظر دقيقة ثم حاول مجددًا.",
     netErr:"تعذّر الاتصال. تحقق من الإنترنت ثم حاول مجددًا.", hello:n=>`أهلًا ${n} 👋`, noAccess:"هذه الدورة غير مضافة لحسابك. تواصل مع المدرب إذا كنت مسجّلًا فيها.",
     noCourses:"لا توجد دورات مضافة لحسابك بعد. تواصل مع المدرب.",
-    noCrypto:"المتصفح لا يدعم فتح الدروس. استخدم نسخة حديثة من Chrome أو Safari."
+    noCrypto:"المتصفح لا يدعم فتح الدروس. استخدم نسخة حديثة من Chrome أو Safari.",
+    pdf:"تحميل الدورة PDF", pdfShort:"PDF", pdfWait:"جارٍ تجهيز الملف…", pdfDone:"تم تحميل ملف PDF ✓", pdfMissing:"ملف PDF لهذه الدورة غير جاهز بعد."
   },
   en: {
     home:"Home", lessons:"Lessons", catTitle:"Khatwa Code lessons",
@@ -73,7 +74,8 @@ const T = {
     notReady:"The lessons aren't available right now. Try again later or contact your instructor.", busy:"Too many attempts right now. Wait a minute and try again.",
     netErr:"Couldn't connect. Check your internet and try again.", hello:n=>`Hi ${n} 👋`, noAccess:"This course isn't on your account. Contact your instructor if you're enrolled in it.",
     noCourses:"No courses have been added to your account yet. Please contact your instructor.",
-    noCrypto:"This browser can't open the lessons. Use a recent Chrome or Safari."
+    noCrypto:"This browser can't open the lessons. Use a recent Chrome or Safari.",
+    pdf:"Download course PDF", pdfShort:"PDF", pdfWait:"Preparing file…", pdfDone:"PDF downloaded ✓", pdfMissing:"The PDF for this course isn't ready yet."
   }
 };
 let lang = "ar";
@@ -202,6 +204,7 @@ const ICON = {
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
   next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
   flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
 };
 ICON.note = ICON.info;
@@ -375,6 +378,7 @@ async function viewCourse(slug) {
         <div class="stats">${(c.stats || []).map(x => `<div class="stat"><small>${esc(x[0])}</small><b dir="ltr">${esc(x[1])}</b></div>`).join("")}</div>
         <div class="actions">
           <a class="btn btn-primary" href="${itemHref(c, nx)}">${esc(n === 0 ? t("start") : p === 100 ? t("review") : t("cont"))}</a>
+          <button class="btn btn-ghost" type="button" id="pdfBtn">${ICON.pdf}<span>${esc(t("pdf"))}</span></button>
           ${n ? `<button class="btn btn-ghost" type="button" id="resetBtn">${esc(t("reset"))}</button>` : ""}
         </div>
       </div>
@@ -392,6 +396,7 @@ async function viewCourse(slug) {
         </div>
       </aside>
     </div></div>`;
+  $("#pdfBtn").addEventListener("click", e => downloadPdf(c, e.currentTarget));
   $("#resetBtn")?.addEventListener("click", () => {
     if (!confirm(t("resetQ"))) return;
     delete progress[slug]; save(PKEY, progress); toast(t("resetDone")); render();
@@ -420,7 +425,8 @@ async function viewModule(slug, id) {
     <nav class="sidebar" id="sidebar" aria-label="${esc(t("toc"))}">
       <div class="sb-head"><a href="#/${slug}" dir="ltr">${esc(c.title)}${slug === "fundamentals-java" ? " (Java)" : ""}</a>
         <div class="bar"><i style="width:${pct(c)}%;background:${acc}"></i></div>
-        <div class="row"><span>${esc(t("progress"))}</span><span>${esc(t("modulesDone")(countDone(c), ids.length))}</span></div></div>
+        <div class="row"><span>${esc(t("progress"))}</span><span>${esc(t("modulesDone")(countDone(c), ids.length))}</span></div>
+        <button class="sb-pdf" type="button" id="pdfBtn">${ICON.pdf}<span>${esc(t("pdf"))}</span></button></div>
       <ol class="mlist">${sb}</ol>
     </nav>
     <article class="article" id="article">
@@ -452,7 +458,75 @@ async function viewModule(slug, id) {
     };
   };
   paintDone();
+  $("#pdfBtn").addEventListener("click", e => downloadPdf(c, e.currentTarget));
   closeToc();
+}
+// ---------- printable book: #/<slug>/book renders the whole course on one page for the PDF ----------
+// scripts/build-pdfs.mjs opens this view in a headless browser and saves it as courses/pdf/<slug>.enc
+async function viewBook(slug) {
+  const c = await getCourse(slug), acc = accOf(slug), m0 = META[slug] || {};
+  document.title = `${c.title} | Khatwa Code`;
+  const items = itemIds(c);
+  const toc = items.map(id => {
+    const isP = id === "project", m = isP ? null : c.modules[id - 1];
+    return `<li${isP ? ' class="project"' : ""}><a href="#book-${id}"><span class="n">${isP ? "★" : esc(m.num)}</span><span class="t"><b>${esc(isP ? c.project.title : m.title)}</b><small>${esc(isP ? "Final project" : m.summary || "")}</small></span>${!isP && m.session ? `<span class="s">Session ${esc(m.session)}</span>` : ""}</a></li>`;
+  }).join("");
+  const chapter = id => {
+    const isP = id === "project", m = isP ? null : c.modules[id - 1];
+    const blocks = isP ? c.project.blocks : m.blocks;
+    const extra = isP && c.next ? blockHTML({ t:"callout", kind:"next", html:c.next }) : "";
+    return `<section class="chapter" id="book-${id}">
+      <header class="m-head" style="--acc:${acc}">
+        <span class="bignum">${isP ? "★" : esc(m.num)}</span>
+        <div class="kicker"><span>${isP ? "FINAL PROJECT" : `MODULE ${esc(m.num)}`}</span>${!isP && m.meta ? `<span style="color:var(--muted)">· ${esc(m.meta.replace(/\s+/g, " "))}</span>` : ""}</div>
+        <h1>${esc(isP ? c.project.title : m.title)}</h1>
+        ${!isP && m.summary ? `<p class="sum">${esc(m.summary)}</p>` : ""}
+        ${!isP && m.goal ? `<div class="goal">${ICON.target}<div><small>LEARNING GOAL</small>${m.goal}</div></div>` : ""}
+      </header>
+      <div class="prose">${renderBlocks(blocks, c)}${extra}</div></section>`;
+  };
+  const logo = $(".brand svg").outerHTML.replace(/id="lg"/, 'id="lgb"').replace(/url\(#lg\)/g, "url(#lgb)");   // the header (and its gradient) is hidden here
+  app().innerHTML = `<div class="book" dir="ltr" lang="en" style="--acc:${acc}">
+    <section class="cover">
+      <div class="cv-top">${logo}<span><b>Khatwa Code</b><small dir="rtl" lang="ar">خطوة كود</small></span></div>
+      <div class="cv-mid">
+        <span class="eyebrow">${esc(c.levelLabel || "")}</span>
+        <h1>${esc(c.title)}${slug.endsWith("-java") && !/java/i.test(c.title) ? " <span>(Java)</span>" : ""}</h1>
+        ${m0.ar ? `<p class="cv-ar" dir="rtl" lang="ar">${esc(m0.ar)}</p>` : ""}
+        <p class="cv-sub">${esc(c.subtitle || "")}</p>
+        <div class="stats">${(c.stats || []).map(x => `<div class="stat"><small>${esc(x[0])}</small><b>${esc(x[1])}</b></div>`).join("")}</div>
+      </div>
+      <div class="cv-bot"><span>${esc(c.modules.length)} modules + final project${c.edition ? ` · ${esc(c.edition)}` : ""}</span><span>khatwacode.com</span></div>
+    </section>
+    <section class="book-toc">
+      <h2 class="panel-title">Contents</h2>
+      <ol>${toc}</ol>
+      <div class="panel about"><h2 class="panel-title">About this course</h2><div class="prose">${renderBlocks(c.intro, c)}</div></div>
+    </section>
+    ${items.map(chapter).join("")}
+  </div>`;
+  // links between modules point inside the PDF
+  app().querySelectorAll(`a[href^="#/${slug}/"]`).forEach(a => a.setAttribute("href", "#book-" + a.getAttribute("href").split("/").pop()));
+  app().querySelectorAll(".copy").forEach(b => b.remove());
+  app().querySelectorAll("img[loading]").forEach(i => i.removeAttribute("loading"));
+}
+// Download button: the PDF is encrypted with the course key like the lessons, so only students of the course can open it.
+async function downloadPdf(c, btn) {
+  if (btn.disabled) return;
+  const label = btn.innerHTML; btn.disabled = true; btn.querySelector("span").textContent = t("pdfWait");
+  try {
+    const res = await fetch(`pdf/${c.slug}.enc`, { cache:"no-cache" });
+    if (!res.ok) throw Object.assign(new Error("missing"), { code:res.status });
+    const u = new Uint8Array(await res.arrayBuffer());
+    const data = await crypto.subtle.decrypt({ name:"AES-GCM", iv:u.slice(0, 12) }, await keyFor(c.slug), u.slice(12));
+    const url = URL.createObjectURL(new Blob([data], { type:"application/pdf" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `Khatwa Code - ${c.title}${c.slug.endsWith("-java") && !/java/i.test(c.title) ? " (Java)" : ""}.pdf`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(t("pdfDone"));
+  } catch (e) { console.error(e); toast(e.code === 404 ? t("pdfMissing") : t("netErr")); }
+  btn.disabled = false; btn.innerHTML = label;
 }
 function refreshSidebar(c, id) {
   const s = doneSet(c.slug), ids = itemIds(c);
@@ -501,6 +575,9 @@ let route = [];
 async function render() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   route = parts;
+  const book = parts[1] === "book";
+  document.body.classList.toggle("book-mode", book);
+  if (book) parts.length = 1;
   document.body.classList.toggle("in-module", parts.length === 2);
   $("#presentBtn").hidden = parts.length !== 2;
   $("#tocBtn").hidden = parts.length !== 2;
@@ -514,6 +591,7 @@ async function render() {
     if (!parts.length) await viewCatalog();
     else if (!META[parts[0]]) notFound();
     else if (!allowed(parts[0])) noAccess();
+    else if (book) await viewBook(parts[0]);
     else if (parts.length === 1) await viewCourse(parts[0]);
     else await viewModule(parts[0], parts[1]);
   } catch (e) {

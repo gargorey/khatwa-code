@@ -423,3 +423,70 @@ body.present .zoom-ctl{display:flex}
 .pillar .p-link{justify-self:start;font-size:.85em;font-weight:600;color:var(--pc);text-decoration:none}
 .pillar .p-link:hover{text-decoration:underline}
 @media (max-width:720px){.pillars{grid-template-columns:1fr}}
+
+/* download PDF button in the module sidebar */
+.sb-pdf{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;border-radius:10px;border:1px solid var(--line-strong);background:rgb(var(--tint-rgb) / .03);color:var(--fg);font:600 13.5px/1 var(--font);cursor:pointer}
+.sb-pdf:hover{border-color:var(--acc,var(--cyan))}
+.sb-pdf svg,.c-hero .btn svg{width:17px;height:17px;flex:none}
+.sb-pdf:disabled,.btn:disabled{opacity:.6;cursor:progress}
+
+/* ---------- printable book (#/<slug>/book), saved as PDF by scripts/build-pdfs.mjs ---------- */
+body.book-mode .site-header,body.book-mode .site-foot,body.book-mode .top-progress,body.book-mode .bg-fx,body.book-mode .skip{display:none!important}
+body.book-mode{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.book-mode main{min-height:0}
+.book{--zoom:1;max-width:794px;margin:0 auto;font-family:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif;font-size:14.5px;line-height:1.7;text-align:left}
+.book [lang="ar"]{font-family:"IBM Plex Sans Arabic",sans-serif}
+.book .cover{position:relative;height:1122px;padding:64px 60px 52px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;color:#eef3ff;
+  background:radial-gradient(700px 460px at 90% -5%,color-mix(in srgb,var(--acc) 38%,transparent),transparent 65%),radial-gradient(640px 520px at -10% 70%,rgba(139,92,246,.30),transparent 60%),#0a1124}
+.book .cover::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(150,180,255,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(150,180,255,.10) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 60% 30%,#000 10%,transparent 75%);mask-image:radial-gradient(ellipse at 60% 30%,#000 10%,transparent 75%)}
+.book .cover > *{position:relative;z-index:1}
+.book .cv-top{display:flex;align-items:center;gap:14px}
+.book .cv-top svg{width:54px;height:54px}
+.book .cv-top b{display:block;font-size:22px;letter-spacing:-.01em}
+.book .cv-top small{display:block;color:#a3b0cf;font-size:15px}
+.book .cv-mid .eyebrow{display:inline-block;padding:6px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);color:var(--acc);font:600 12.5px/1.2 var(--mono);letter-spacing:.12em}
+.book .cv-mid h1{font-size:58px;line-height:1.05;letter-spacing:-.03em;margin-top:22px;color:#fff}
+.book .cv-mid h1 span{color:#a3b0cf}
+.book .cv-ar{font-size:26px;font-weight:600;margin-top:14px;color:var(--acc);text-align:left}
+.book .cv-sub{font-size:19px;color:#c3cde6;margin-top:16px;max-width:560px}
+.book .cover .stats{margin-top:40px;max-width:640px}
+.book .cover .stat{background:rgba(255,255,255,.05);border-color:rgba(150,180,255,.2)}
+.book .cover .stat small{color:#8b9ac0}
+.book .cover .stat b{color:#fff}
+.book .cv-bot{display:flex;justify-content:space-between;gap:20px;padding-top:22px;border-top:1px solid rgba(150,180,255,.2);color:#a3b0cf;font:500 13px/1.5 var(--mono)}
+.book .book-toc{break-before:page;padding-top:4px}
+.book .book-toc > ol{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:8px}
+.book .book-toc a{display:grid;grid-template-columns:42px 1fr auto;gap:14px;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);text-decoration:none;break-inside:avoid}
+.book .book-toc .n{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font:600 14px/1 var(--mono);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:#fff}
+.book .book-toc .project .n{color:var(--warn);border-style:dashed}
+.book .book-toc .t{display:grid;gap:1px}
+.book .book-toc .t b{font-size:15px}
+.book .book-toc .t small{color:var(--muted);font-size:12.5px;line-height:1.45}
+.book .book-toc .s{font:500 11px/1 var(--mono);color:var(--dim);white-space:nowrap}
+.book .about{background:#fff;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.book .about .prose{margin-top:0}
+.book .chapter{break-before:page}
+.book .m-head{padding:26px 28px;break-inside:avoid}
+.book .m-head h1{font-size:32px}
+.book .m-head .bignum{font-size:130px}
+.book .prose{margin-top:24px;gap:14px}
+.book .prose h2,.book .prose h3,.book .prose h4{break-after:avoid}
+.book .prose p,.book .prose li{orphans:3;widows:3}
+.book .callout,.book .term,.book .pillar,.book .fig,.book .cards2 .panel,.book .tbl tr,.book .prose ol li,.book .prose ul li{break-inside:avoid}
+.book .terms{grid-template-columns:repeat(2,minmax(0,1fr))}
+.book .tbl-wrap{overflow:visible}
+.book .tbl th{white-space:normal}
+.book .code{box-shadow:none;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.book .code-head{break-after:avoid}
+.book .code pre{overflow:visible;font-size:12.5px;white-space:pre-wrap}
+.book .code pre .ln{white-space:pre-wrap;overflow-wrap:anywhere;padding-inline:calc(14px + 3em) 16px;text-indent:-3em;break-inside:avoid}
+.book .code pre .ln::before{width:2.2em;margin-right:.8em;text-indent:0}
+.book .fig button{cursor:default;box-shadow:0 10px 30px -22px rgb(var(--shadow-rgb) / .6)}
+.book .p-link{display:none}
+@page{size:A4;margin:16mm 14mm 18mm}
+@page cover{margin:0}
+.book .cover{page:cover}
+@media print{
+  body.book-mode .book{max-width:none}
+  .book .cover{height:297mm;width:210mm}
+}
